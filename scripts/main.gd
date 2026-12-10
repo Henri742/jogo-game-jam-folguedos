@@ -43,19 +43,18 @@ const ZONAS_DICA := [
 	[41.0, 44.0, "dica_tinta", "sugar", Vector3(44.0, 5.6, 0), "onda", Color(0.08, 0.22, 0.85)],
 	[47.0, 52.5, "dica_tachinha", "desenhar", Vector3(53.0, 6.0, 0), "estrela", Color(0.9, 0.25, 0.5)],
 	[60.0, 64.0, "dica_atacar", "atacar", Vector3(63.0, 5.8, 0), "flor", Color(0.85, 0.6, 0.05)],
-	[97.0, 101.0, "dica_rascunho", "rascunho", Vector3(101.5, 6.2, 0), "nuvem", Color(0.4, 0.4, 0.5)],
 ]
+var _zonas_feitas := {}  # placa de tutorial que o Chapéu já passou não volta mais
 const CHECKPOINTS := [Vector3(1.5, 0.05, 0), Vector3(27, 2.45, 0), Vector3(43, 2.45, 0), Vector3(61, 2.45, 0), Vector3(74, 2.45, 0),
 	Vector3(97, 2.45, 0), Vector3(121.5, 2.45, 0), Vector3(164, 2.45, 0)]
 const TACHINHAS := [Vector3(56, 2.3, 0)]
 # [posição, tipo]: siris na Lagoa; calango e mandacaru no Sertão
-const INIMIGOS := [[Vector3(21, 0.05, 0), "siri"], [Vector3(31.5, 2.45, 0), "siri"], [Vector3(46, 2.45, 0), "siri_duro"],
+const INIMIGOS := [[Vector3(21, 0.05, 0), "siri"], [Vector3(46, 2.45, 0), "siri_duro"],
 	[Vector3(65, 2.45, 0), "calango"], [Vector3(69.5, 2.45, 0), "mandacaru"],
 	# depois do buração: o caminho até a arena do Boi
 	[Vector3(128, 2.45, 0), "calango"], [Vector3(141.5, 3.65, 0), "mandacaru_florido"],
 	[Vector3(147.5, 2.45, 0), "calango_vermelho"], [Vector3(160.5, 2.45, 0), "mandacaru"]]
 const GATILHO_APONTADOR := 79.4
-const LOJA := Vector3(75.2, 2.4, 0)  # logo depois do checkpoint de x 74 e dos rabiscos: já deu pra juntar estrelinhas
 # onde o Boi dá cabeçada no chão e acorda um bicho (já as variações mais fortes)
 const ALVOS_APONTADOR := [[Vector3(82, 2.45, 0), "calango_vermelho"], [Vector3(86, 2.45, 0), "calango"],
 	[Vector3(90.5, 2.45, 0), "mandacaru_florido"]]
@@ -76,13 +75,12 @@ const ESTRELAS := [
 	Vector3(124, 3.2, 0), Vector3(126, 3.2, 0), Vector3(130.5, 4.2, 0), Vector3(140, 5.2, 0), Vector3(146, 3.4, 0),
 	Vector3(154, 4.4, 0), Vector3(160, 3.4, 0), Vector3(166, 3.4, 0),
 ]
-# estrelas de tinta: escondidas (alto, fora da tela ou só vistas no rascunho); uma trilha de
-# pegadinhas de tinta na folha entrega onde estão. A cada 2 cabe TINTA_POR_PAR a mais.
-const ESTRELAS_TINTA := [
-	Vector3(4.5, 5.0, 0), Vector3(-4.5, 8.5, 0), Vector3(21.0, 6.0, 0), Vector3(37.5, 9.6, 0),
-	Vector3(56.0, 9.8, 0), Vector3(71.0, 9.5, 0), Vector3(111.0, 9.0, 0), Vector3(126.0, 9.2, 0),
-]
-const TINTA_POR_PAR := 25.0  # Caneta.TINTA_TETO = TINTA_MAX + 4 pares * isto
+# carretel: só se compra na casinha, 1 medalha cada; medalha só sai dos quebra-cabeças escondidos (SEGREDOS)
+const TINTA_POR_CARRETEL := 50.0  # Caneta.TINTA_TETO = TINTA_MAX + Loja.CARRETEIS * isto
+## Lugares secretos lá no alto (fora da tela; umas fitinhas penduradas entregam): [x0, x1, topo, cores do estandarte]
+const SEGREDOS := [[43.6, 48.4, 8.6, [0, 1, 0, 1]], [159.6, 165.4, 9.0, [2, 3, 0, 1, 2]]]
+## Casinhas da Mestra (lojinha de roupa, cordel e carretel), em canto sem bicho; ↑ na porta entra.
+const CASAS := [Vector3(29.6, 2.4, 0), Vector3(76.5, 2.4, 0)]
 # tubinhos de tinta perto de onde precisa desenhar: nunca fica sem tinta pra seguir
 const TUBOS := [Vector3(33, 3.1, 0), Vector3(50.8, 3.1, 0), Vector3(100.2, 3.1, 0), Vector3(149.5, 3.1, 0)]
 # habilidades que ficam pra sempre (nem a morte tira)
@@ -92,7 +90,7 @@ const MOLAS := [Vector3(28.6, 3.1, 0), Vector3(86.0, 3.1, 0)]
 const MOLA_DURACAO := 12.0
 # saiu do mapa (escada de rascunho por cima das paredes): a fita pega e põe no chão
 const TETO := 14.0
-const PAREDES := [-6.0, 195.0]
+const PAREDES := [-24.0, 195.0]
 
 var camera := Camera3D.new()
 var borracha: Borracha
@@ -104,7 +102,8 @@ var em_jogo := false
 var fim := false
 var estrelas := 0  # moeda da lojinha de roupas (Loja)
 var loja: Loja
-var estrelas_tinta := 0
+var medalhas := 0  # moeda rara: 1 medalha = 1 carretel na casinha
+var _portas: Array[Label3D] = []
 var _dica_estrela_dada := false
 var habilidades := {}
 var mola := 0.0  # segundos de pulo duplo que faltam
@@ -127,6 +126,8 @@ var _dica_sugar_dada := false
 var folha: MeshInstance3D  # fundo de papel preso à câmera
 var bandeirolas: Sprite3D
 var _tremor := 0.0
+var _cena_x := NAN
+var _festa: Array[Dictionary] = []  # barracas, fogueira e bandeirolas que o Boi derruba
 var _fundos: Array[Node3D] = []  # coisas de longe de cada mundo (presas à câmera)
 
 
@@ -204,8 +205,8 @@ func _ambiente() -> void:
 func _montar_fase() -> void:
 	_cenario()
 	_criar_guias()
-	_bloco(-9, -6, 12)
-	_bloco(-6, 14, 0)
+	_bloco(-27, -24, 12)
+	_bloco(-24, 14, 0)  # o arraial da festa fica à esquerda do começo
 	_bloco(16.5, 24, 0)
 	_bloco(24, 34, 2.4)
 	_bloco(41, 52, 2.4)
@@ -223,13 +224,26 @@ func _montar_fase() -> void:
 		criar_rabisco(p[0], p[1])
 	loja = Loja.new()
 	loja.main = self
-	loja.position = LOJA
 	add_child(loja)
+	for c in CASAS:
+		var casa := Personagens.desenho("casinha", 0.013, Vector2(110, 196), 0.0)
+		casa.position += c + Vector3(0, 0, -0.45)
+		add_child(casa)
+		var l := Label3D.new()
+		l.text = Tema.TEXTOS.casa_entrar
+		l.font_size = 44
+		l.pixel_size = 0.005
+		l.outline_size = 12
+		l.modulate = Tema.DOODLE
+		l.position = c + Vector3(0, 3.0, 0.2)
+		l.visible = false
+		add_child(l)
+		_portas.append(l)
+	for sg in SEGREDOS:
+		_segredo(sg)
 	_grade()
 	for p in ESTRELAS:
 		_coletavel("estrela", p)
-	for p in ESTRELAS_TINTA:
-		_coletavel("estrela_tinta", p)
 	for p in TUBOS:
 		_coletavel("tubo", p)
 	for h in HABILIDADES:
@@ -252,6 +266,20 @@ func _estandarte(i: int) -> void:
 	l.outline_modulate = Tema.MUNDOS[i][2]
 	l.position = Vector3(x + 1.0, 6.2, -0.5)
 	add_child(l)
+
+## Plataforma escondida no alto com o varal-quebra-cabeça; resolvido, desce uma medalha.
+func _segredo(sg: Array) -> void:
+	_bloco(sg[0], sg[1], sg[2], sg[2] - 0.4)
+	var q := Cordao.new()
+	q.alvo = sg[3]
+	q.position = Vector3(sg[0] + 0.6, sg[2], -0.1)
+	add_child(q)
+	for i in 5:  # fitinhas penduradas: a única pista lá de baixo
+		var f := Modelos.caixa(Vector3(0.05, 0.7 + i % 3 * 0.25, 0.01), Tema.FITAS[i % Tema.FITAS.size()])
+		f.position = Vector3(sg[0] + 0.5 + i * 0.9, sg[2] - 0.75 - i % 3 * 0.12, 0.1)
+		add_child(f)
+	q.resolvido.connect(func(): _coletavel("medalha", Vector3((sg[0] + sg[1]) / 2.0, sg[2] + 1.0, 0)))
+
 
 func _coletavel(tipo: String, p: Vector3) -> void:
 	var c := Coletavel.criar(tipo, p)
@@ -306,9 +334,10 @@ const CENARIO := [
 ]
 
 
-## As Pastorinhas guias (Mestra encarnada e Contramestra azul): andam no chão atrás do Chapéu, pulando
-## no ritmo, e são elas que falam as dicas (o balão do HUD aponta pra quem fala).
+## As Pastorinhas (Mestra encarnada e Contramestra azul) ficam paradas nos seus cantos do mapa, dançando
+## no lugar; é delas que saem as dicas do começo (o balão do HUD aponta pra quem fala, se estiver na tela).
 var guias: Array[Dictionary] = []
+const GUIAS_POS := [Vector3(-2.5, 0.0, -0.2), Vector3(24.7, 2.4, -0.2)]
 const _U_PASTORA := 0.0092  # ~1,1 m de altura
 
 
@@ -320,7 +349,7 @@ func _criar_guias() -> void:
 		boca.position.y += (114 - 45.5) * _U_PASTORA
 		boca.visible = false
 		raiz.add_child(boca)
-		raiz.position = CHECKPOINTS[0] + Vector3(-1.6 - i * 0.9, 0, -0.2)
+		raiz.position = GUIAS_POS[i]
 		add_child(raiz)
 		guias.append({"raiz": raiz, "boca": boca, "y": raiz.position.y})
 
@@ -332,31 +361,20 @@ func _chao_em(x: float, y: float) -> float:
 	return hit.position.y if hit else NAN
 
 
-func _guias_seguir(delta: float) -> void:
+func _guias_seguir(_delta: float) -> void:
 	if guias.is_empty() or not is_instance_valid(borracha):
 		return
 	var tt := Time.get_ticks_msec() / 1000.0
-	var fofoca: bool = hud._conteudo()[2]
+	var bx := borracha.global_position.x
+	var fala := 0 if absf(bx - GUIAS_POS[0].x) < absf(bx - GUIAS_POS[1].x) else 1  # fala a mais perto
 	for i in guias.size():
 		var g: Dictionary = guias[i]
 		var r: Node3D = g.raiz
-		var alvo_x := borracha.global_position.x - 1.6 - i * 0.9
-		if chefe_estado == 1:  # na luta elas torcem do lado de fora da porteira
-			alvo_x = minf(alvo_x, ARENA[0] - 0.8 - i * 0.9)
-		if absf(alvo_x - r.position.x) > 14.0:  # ficou longe (buraco, volta ao checkpoint): reaparece perto
-			var c := _chao_em(alvo_x, borracha.global_position.y)
-			if not is_nan(c):
-				r.position.x = alvo_x
-				g.y = c
-		var nx := move_toward(r.position.x, alvo_x, 7.0 * delta)
-		var chao := _chao_em(nx, g.y)
-		if not is_nan(chao):  # na beira de buraco ela espera
-			r.position.x = nx
-			g.y = chao
-		var andando := absf(alvo_x - r.position.x) > 0.2
-		r.position.y = g.y + absf(sin(tt * (9.0 if andando else 4.0) + i)) * (0.12 if andando else 0.03)
-		g.boca.visible = hud._falando > 0.0 and (i == 1) == fofoca and fmod(tt, 0.24) < 0.12
-	hud.guia_tela = camera.unproject_position(guias[1 if fofoca else 0].raiz.global_position + Vector3(0, 0.8, 0))
+		r.position.y = g.y + absf(sin(tt * 4.0 + i)) * 0.06
+		r.scale.x = -1.0 if bx < r.position.x else 1.0  # olha pro Chapéu
+		g.boca.visible = hud._falando > 0.0 and i == fala and fmod(tt, 0.24) < 0.12
+	var p: Vector3 = guias[fala].raiz.global_position + Vector3(0, 0.8, 0)
+	hud.guia_tela = camera.unproject_position(p) if absf(p.x - camera.global_position.x) < 7.5 else Vector2.INF
 
 
 func _cenario() -> void:
@@ -366,10 +384,15 @@ func _cenario() -> void:
 		var s := Personagens.desenho(c[0], c[1], Vector2(meio.x, meio.y * 2.0), 0.0)
 		s.position += Vector3(c[2], c[3], -0.6)
 		add_child(s)
-	# bandeirolas da festa no começo (o Boi derruba quando passa)
-	bandeirolas = Personagens.desenho("bandeirolas", 0.02, Vector2(150, 0), 0.0)
-	bandeirolas.position = Vector3(1.0, 4.2, -0.5)
-	add_child(bandeirolas)
+	# o arraial da festa no começo: o Boi derruba tudo na abertura
+	for f in [["barraca", 0.016, Vector2(80, 150), -19.0, -0.4], ["fogueira", 0.013, Vector2(50, 106), -14.5, -0.3],
+			["barraca", 0.016, Vector2(80, 150), -9.5, -0.4], ["bandeirolas", 0.02, Vector2(150, 0), -15.0, -0.5],
+			["bandeirolas", 0.02, Vector2(150, 0), -5.0, -0.5], ["bandeirolas", 0.02, Vector2(150, 0), 3.0, -0.5]]:
+		var s := Personagens.desenho(f[0], f[1], f[2], 0.0)
+		s.position += Vector3(f[3], 4.2 if f[0] == "bandeirolas" else 0.0, f[4])
+		add_child(s)
+		_festa.append({"tipo": f[0], "no": s, "x": f[3], "caiu": false})
+	bandeirolas = _festa[-1].no
 	# de longe: jangadas no mar (Lagoa) e paredões do cânion (Sertão), com o sol de cordel
 	for i in Tema.MUNDOS.size():
 		var f := Node3D.new()
@@ -580,22 +603,21 @@ static func _distancia_polilinha(p: Vector3, pontos: PackedVector3Array) -> floa
 func _process(delta: float) -> void:
 	_camera(delta)
 	_guias_seguir(delta)
-	if not em_jogo or fim:
+	if not em_jogo or fim or loja.aberta or not is_nan(_cena_x):
 		return
 	var b := borracha
 	var x := b.global_position.x
 	# dicas por área
 	var achou := false
 	for z in ZONAS_DICA:
-		if x >= z[0] and x <= z[1]:
-			if z[3] == "rascunho" and not habilidades.has("rascunho"):
-				hud.definir_dica("dica_pegar_rascunho", "", z[4], z[5], z[6])
-			else:
-				hud.definir_dica(z[2], z[3], z[4], z[5], z[6])
+		if x > z[1]:
+			_zonas_feitas[z[2]] = true
+		elif x >= z[0] and not _zonas_feitas.has(z[2]):
+			hud.definir_dica(z[2], z[3], z[4], z[5], z[6])
 			achou = true
 			break
 	if not achou:
-		if x > X_GRADE - 4.0 and x < X_GRADE and is_instance_valid(grade):
+		if x > X_GRADE - 4.0 and x < X_GRADE and is_instance_valid(grade) and not _zonas_feitas.has("dica_grade"):
 			hud.definir_dica("dica_grade", "atacar", Vector3(X_GRADE - 2.5, 6.0, 0), "nuvem", Color(0.35, 0.35, 0.4))
 		else:
 			hud.definir_dica("", "")
@@ -611,6 +633,12 @@ func _process(delta: float) -> void:
 			hud.dica_temporaria("dica_mola_acabou", "", 3.0)
 	if not _carregando and b.estado != "morto" and (b.global_position.y > TETO or x < PAREDES[0] or x > PAREDES[1]):
 		_pic_pega()
+	# porta das casinhas
+	for i in CASAS.size():
+		var perto: bool = absf(x - CASAS[i].x) < 0.6 and absf(b.global_position.y - CASAS[i].y) < 0.5 and b.is_on_floor()
+		_portas[i].visible = perto
+		if perto and Input.is_action_just_pressed("cima"):
+			loja.abrir()
 	# checkpoints
 	for i in range(checkpoint_i + 1, CHECKPOINTS.size()):
 		if x >= CHECKPOINTS[i].x and b.estado != "morto":
@@ -655,6 +683,8 @@ func _camera(delta_jogo: float) -> void:
 	folha.scale = Vector3.ONE * camera.size / 8.5
 	if rasc:
 		alvo += Vector3(b.dir * 8.0, 2.5, 0)
+	if not is_nan(_cena_x):  # cena da abertura: a câmera segue o fuá
+		alvo = Vector3(_cena_x, 3.6, 20.0)
 	var w: Array = Tema.MUNDOS[Tema.mundo(b.global_position.x)]
 	var sm := folha.material_override as ShaderMaterial
 	var k := minf(1.0, 2.0 * delta)
@@ -680,7 +710,7 @@ func pisao() -> void:
 
 
 func pode_desenhar() -> bool:
-	return em_jogo and not fim and borracha.estado != "morto" and not get_tree().paused
+	return em_jogo and not fim and borracha.estado != "morto" and not get_tree().paused and not loja.aberta
 
 
 func _rabiscos_vivos() -> int:
@@ -704,11 +734,18 @@ func morrer() -> void:
 		return
 	caneta.terminar()
 	borracha.morrer_anim()
-	hud.centro = Tema.TEXTOS.morte
 	Musica.tocar(Musica.Estado.MORTE)
-	await get_tree().create_timer(1.8).timeout
+	var tw := create_tween()  # a roda de luz fecha no Chapéu, como fim de cena de cordel
+	tw.tween_interval(0.7)
+	tw.tween_property(hud, "iris", 0.12, 0.6).set_ease(Tween.EASE_IN)
+	tw.tween_interval(0.5)
+	tw.tween_property(hud, "iris", 0.0, 0.25)
+	tw.tween_callback(func(): hud.centro = Tema.TEXTOS.morte)
+	await get_tree().create_timer(2.6).timeout
 	hud.centro = ""
 	_reaparecer()
+	var abre := create_tween()
+	abre.tween_property(hud, "iris", 1.0, 0.6).set_ease(Tween.EASE_OUT)
 
 
 func voltar_checkpoint() -> void:
@@ -803,17 +840,12 @@ func pegar(c: Coletavel) -> void:
 			if not _dica_estrela_dada:
 				_dica_estrela_dada = true
 				hud.dica_temporaria("dica_estrelas", "", 3.5)
-		"estrela_tinta":
-			estrelas_tinta += 1
+		"medalha":
+			medalhas += 1
 			hud.ganhou_estrela_tinta()
 			Musica.sfx("brilho", 0.0)
-			borracha.m.rosto.expressar("feliz", 1.0)
-			if estrelas_tinta % 2 == 0:
-				caneta.aumentar_capacidade(capacidade())
-				Musica.sfx("refil", 0.0)
-				hud.dica_temporaria("dica_mais_tinta", "", 4.0)
-			else:
-				hud.dica_temporaria("dica_estrela_tinta", "", 3.5)
+			borracha.m.rosto.expressar("feliz", 1.5)
+			hud.dica_temporaria("dica_medalha", "", 5.0)
 		"mola":
 			mola = MOLA_DURACAO
 			Musica.sfx("checkpoint", 0.0)
@@ -877,7 +909,7 @@ func _chao_seguro(x: float) -> Vector3:
 
 ## Quanta tinta cabe na fita com as estrelas de tinta pegas até agora.
 func capacidade() -> float:
-	return Caneta.TINTA_MAX + TINTA_POR_PAR * floorf(estrelas_tinta / 2.0)
+	return Caneta.TINTA_MAX + TINTA_POR_CARRETEL * loja.carreteis
 
 
 func _abrir_grade() -> void:
@@ -958,35 +990,82 @@ func _comecar() -> void:
 	em_jogo = true
 	_salvar()
 	Musica.tocar(Musica.Estado.EXPLORAR)
-	hud.cartaz_tinta()
 	_fua_do_boi()
 
 
-## O fuá: o Boi passa correndo na frente do Chapéu, derruba as bandeirolas e espalha fita pra todo lado.
-## O jogador já pode andar enquanto isso; a Mestra das Pastorinhas grita o que aconteceu.
+## O fuá (cena antes de jogar): a câmera mostra o arraial em festa; o Boi entra mugindo, atravessa tudo e
+## derruba barraca, fogueira e bandeirolas, que ficam no chão. Qualquer botão acelera a cena.
+## Em teste/print (--x, --captura sem --cena, ou main dentro de outra cena) pula direto pro arraial destruído.
 func _fua_do_boi() -> void:
+	var pular: bool = _args.has("x") or (_args.has("captura") and not _args.has("cena")) or get_tree().current_scene != self
+	if pular:
+		for f in _festa:
+			_derrubar(f, 0.01)
+		return
+	borracha.controlavel = false
+	_cena_x = -14.0
+	camera.global_position.x = _cena_x
+	hud.dica_temporaria("festa_1", "", 3.2)
+	await _cena_espera(3.4)
 	var boi := Apontador.new()
 	boi.main = self
 	add_child(boi)
-	boi.correr(Vector3(-5.0, 0.05, 0.3), Vector3(16.0, 0.05, 0.3), 2.6)
+	boi.correr(Vector3(-25.0, 0.05, 0.3), Vector3(20.0, 0.05, 0.3), 5.5)
 	Musica.sfx("mugido", 0.0)
+	borracha.m.rosto.expressar("susto", 6.0)
+	while is_instance_valid(boi):
+		_cena_x = clampf(boi.global_position.x, -14.0, 6.0)
+		for f in _festa:
+			if not f.caiu and boi.global_position.x > f.x - 0.8:
+				_derrubar(f, 0.5)
+		await get_tree().process_frame
+		if Input.is_action_just_pressed("pular") or Input.is_action_just_pressed("atacar") or Input.is_action_just_pressed("ui_accept"):
+			Engine.time_scale = 5.0
+	Engine.time_scale = 1.0
+	_cena_x = NAN
+	borracha.controlavel = true
 	hud.dica_temporaria("inicio_fua", "", 5.5)
-	var tw := create_tween()
-	tw.tween_interval(0.9)
-	tw.tween_callback(func():
-		Musica.sfx("poof", 0.0)
-		for i in 18:  # fitinhas voando
-			var f := Modelos.caixa(Vector3(0.06, 0.25, 0.01), Tema.FITAS.pick_random())
-			add_child(f)
-			f.global_position = Vector3(1.0 + randf_range(-2, 2), 3.8, 0.2)
-			var fim := f.global_position + Vector3(randf_range(-3, 6), randf_range(-1, 3), 0)
-			var tf := f.create_tween()
-			tf.tween_property(f, "global_position", fim, 0.9).set_ease(Tween.EASE_OUT)
-			tf.parallel().tween_property(f, "rotation", Vector3(randf() * 6, randf() * 6, randf() * 9), 0.9)
-			tf.tween_property(f, "global_position:y", -1.5, 1.2).set_ease(Tween.EASE_IN)
-			tf.tween_callback(f.queue_free))
-	tw.tween_property(bandeirolas, "rotation:z", -0.5, 0.3).set_trans(Tween.TRANS_BACK)
-	tw.parallel().tween_property(bandeirolas, "position:y", 2.6, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+func _cena_espera(s: float) -> void:
+	var t := 0.0
+	while t < s:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if Input.is_action_just_pressed("pular") or Input.is_action_just_pressed("atacar") or Input.is_action_just_pressed("ui_accept"):
+			return
+
+
+## O Boi passou: a coisa da festa cai no chão e fica lá; voa fita e bandeirinha.
+func _derrubar(f: Dictionary, dur: float) -> void:
+	f.caiu = true
+	var n: Sprite3D = f.no
+	var tw := create_tween().set_parallel()
+	match f.tipo:
+		"barraca":  # tomba de lado
+			tw.tween_property(n, "rotation:z", -1.35, dur).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			tw.tween_property(n, "position:y", 0.55, dur)
+		"fogueira":  # espalha e apaga
+			tw.tween_property(n, "scale", Vector3(1.5, 0.35, 1.0), dur)
+			tw.tween_property(n, "modulate", Color(0.45, 0.4, 0.38), dur)
+		_:  # varal de bandeirolas desaba e fica emboladinho no chão
+			tw.tween_property(n, "position:y", 0.42, dur).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			tw.tween_property(n, "scale:y", 0.35, dur)
+			tw.tween_property(n, "rotation:z", randf_range(-0.12, 0.12), dur)
+	if dur < 0.05:
+		return
+	_tremor = 0.25
+	Musica.sfx("poof", 0.0)
+	for i in 10:  # fitinhas voam e ficam espalhadas no chão
+		var fi := Modelos.caixa(Vector3(0.06, 0.25, 0.01), Tema.FITAS.pick_random())
+		add_child(fi)
+		fi.global_position = Vector3(f.x, 1.5, 0.25)
+		var x: float = f.x + randf_range(-2.5, 3.5)
+		var tf := fi.create_tween()
+		tf.tween_property(fi, "global_position", Vector3(x, randf_range(2.5, 4.0), 0.25), 0.4).set_ease(Tween.EASE_OUT)
+		tf.parallel().tween_property(fi, "rotation:z", randf_range(-6, 6), 0.9)
+		tf.tween_property(fi, "global_position:y", 0.04, 0.5).set_ease(Tween.EASE_IN)
+		tf.tween_property(fi, "rotation:z", PI / 2.0 + randf_range(-0.3, 0.3), 0.1)
 
 
 # ---------------------------------------------------------------- testes visuais
@@ -1009,6 +1088,18 @@ func _capturar(caminho: String, espera: float) -> void:
 				p + Vector3(0.7, 0.9, 0), p + Vector3(0.7, 0.1, 0)]))
 			Input.action_press("direita")
 			Input.action_press("empurrar")
+	if _args.has("loja") or _args.has("ler"):  # dentro da casinha / lendo cordel
+		await get_tree().create_timer(0.5).timeout
+		estrelas = 9
+		loja.abrir()
+		if _args.has("ler"):
+			loja.comprar_cordel(0)
+			loja.pagina = int(_args.ler) if _args.ler != "" else 0
+		elif _args.loja != "":
+			loja.banca = int(_args.loja)
+	if _args.has("morte"):
+		await get_tree().create_timer(0.5).timeout
+		morrer()
 	if _args.has("fitas"):  # fita listrada em curva + fitinhas do Q saindo do laço
 		await get_tree().create_timer(0.6).timeout
 		var p := borracha.global_position

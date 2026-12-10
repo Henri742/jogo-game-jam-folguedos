@@ -9,6 +9,16 @@ No fim o Boi se acalma e vira amigo. Estilo xilogravura de cordel; personagens 2
 
 - Não existe mais caneta: o Chapéu estica **fitas coloridas** (uma cor por fita, `Tema.FITAS`). A ponta da fita é
   um laço que voa (segue o mouse). A barra listrada no HUD é quanta fita ainda tem no chapéu.
+- **Abertura**: antes de jogar, a câmera mostra o arraial em festa (barracas, fogueira, bandeirolas) e o Boi atravessa
+  derrubando tudo; os destroços ficam no chão. Qualquer botão acelera a cena.
+- **Casinha da Mestra** (uma no meio da Lagoa, outra no Sertão; ↑ na porta): lojinha de roupas e banca de cordel
+  (pagas com espelhinhos; cordel é mais barato) e carretel de fita (1 medalha cada, cabe +50 de fita).
+  Os cordéis comprados abrem num leitor com capa e páginas (`cordeis/`, fontes e domínio público em `cordeis/FONTES.md`).
+- **Medalhas** são raras: só saem de dois lugares secretos lá no alto (umas fitinhas penduradas entregam), onde um
+  quebra-cabeça pede pra arrumar o varal de bandeirinhas nas cores do estandarte do folguedo (golpe troca a cor).
+- As Pastorinhas ficam paradas no mapa (Mestra no arraial, Contramestra perto da casinha). As dicas só aparecem no
+  começo, cada uma uma vez.
+- Perder: o Chapéu pula de susto, rodopia, espalha fitinha e fica com estrelinhas na cabeça; a tela fecha num círculo nele.
 - **Tela de título** (`titulo.tscn`, música própria `musica_titulo`): o Chapéu e o Boi dançando na frente dos dois
   mundos. Ela vai direto pro jogo; o vídeo antigo da abertura (`abertura.tscn`) fica guardado até ser refeito no tema.
 - **Fase 1** Lagoa e **Fase 2** Sertão: um cartão anuncia a fase quando o Chapéu entra nela.

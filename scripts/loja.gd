@@ -1,8 +1,9 @@
 class_name Loja
-extends Node3D
-## Lojinha do Rabisco Bigodudo: roupas (skins) da Borracha pagas com estrelinhas.
-## Cada roupa fica numa prateleira; parada na frente dela, ↑ compra (ou veste, se já é dela).
-## Roupa comprada fica pra sempre (nem a morte tira), como as habilidades.
+extends CanvasLayer
+## Dentro da casinha: lojinha de roupas (espelhinhos), banca de cordel (espelhinhos, mais barato) e o
+## carretel de fita (1 medalha cada: só se ganha medalha nos quebra-cabeças escondidos).
+## As casinhas do mapa (main.CASAS) são só a porta: ↑ na porta abre isto. Comprado fica pra sempre.
+## ↑/↓ troca a banca, ←/→ escolhe, Espaço compra / veste / lê, ↓ na última banca ou X sai.
 
 const ROUPAS := [  # [nome, preço, cores (copa, faixa); [] = a de sempre]
 	["Guerreiro", 0, []],
@@ -11,116 +12,116 @@ const ROUPAS := [  # [nome, preço, cores (copa, faixa); [] = a de sempre]
 	["Reisado", 15, [Color(0.11, 0.6, 0.3), Color(0.97, 0.78, 0.12)]],
 	["Ouro", 25, [Color(0.98, 0.76, 0.2), Color(0.85, 0.45, 0.12)]],
 ]
-const ESPACO := 0.65  # entre as prateleiras
-const PERTO := 0.33  # quão perto da roupa pra poder comprar
+## [título, autor, preço, capa (arte/2d), texto (cordeis/*.txt; "" = ainda não chegou na banca)]
+const CORDEIS := [
+	["A Chegada de Lampião no Inferno", "José Pacheco", 3, "capa_lampiao_inferno", "lampiao_inferno"],
+	["O Grande Debate de Lampião com São Pedro", "José Pacheco", 3, "capa_lampiao_sao_pedro", ""],
+	["A Intriga do Cachorro com o Gato", "José Pacheco", 3, "capa_cachorro_gato", ""],
+	["Lampião e a Velha Feiticeira", "José Pacheco", 3, "capa_velha_feiticeira", ""],
+	["História da Princesa Rosamunda ou A Morte do Gigante", "José Pacheco", 3, "capa_rosamunda", ""],
+]
+const CARRETEIS := 2  # quantos carretéis a banca tem (um por medalha escondida)
+const BANCAS := ["ROUPAS", "CORDÉIS", "CARRETEL"]
+const ESTROFES_POR_PAGINA := 2
 
 var main
+var aberta := false
 var compradas := {0: true}
 var vestida := 0
-var _precos: Array[Label3D] = []
-var _aviso := Label3D.new()
-var _fala := Label3D.new()
-var _im := ImmediateMesh.new()
-var _mat := Modelos.mat_linha(Tema.GRAFITE)
+var cordeis := {}  # índice -> true
+var carreteis := 0
+var banca := 0
+var item := 0
+var lendo := -1  # cordel aberto no leitor
+var pagina := 0
+var _estrofes: PackedStringArray = []
+var _fala := ""
 var _t := 0.0
-var _t_desenho := 0.0
+var _tela := Control.new()
+var _capas: Array[Texture2D] = []
+@onready var fonte: Font = ThemeDB.fallback_font
 
 
 func _ready() -> void:
-	for ox in [-0.13, 0.13]:  # olhos de rabisco, mas de bom humor
-		var olho := Modelos.esfera(0.1, Color.WHITE)
-		olho.position = Vector3(ox, 0.62, 0.22)
-		olho.scale.z = 0.4
-		add_child(olho)
-		var p := Modelos.esfera(0.05, Color(0.05, 0.05, 0.08))
-		p.position = Vector3(ox + 0.03, 0.6, 0.27)
-		p.scale.z = 0.4
-		add_child(p)
-	for i in ROUPAS.size():
-		var x := 0.9 + i * ESPACO
-		var pe := Modelos.caixa(Vector3(0.5, 0.3, 0.4), Color(0.66, 0.45, 0.24))
-		pe.position = Vector3(x, 0.15, -0.3)
-		add_child(pe)
-		var d := Personagens.borracha(false)
-		d.raiz.scale = Vector3.ONE * 0.55
-		d.raiz.position = Vector3(x, 0.12, -0.3)
-		add_child(d.raiz)
-		Personagens.pintar(d, ROUPAS[i][2])
-		var l := _rotulo("", Vector3(x - 0.1, 0.95, 0.2), 48)
-		l.pixel_size = 0.004
-		_precos.append(l)
-	Toon.aplicar(self)
-	var mi := MeshInstance3D.new()  # o traço de lápis (sem toon: é linha)
-	mi.mesh = _im
-	add_child(mi)
-	_aviso = _rotulo("", Vector3.ZERO, 46)
-	_aviso.modulate = Tema.DOODLE
-	_aviso.outline_size = 14
-	_fala = _rotulo(Tema.TEXTOS.loja_ola, Vector3(2.0, 1.75, 0.3), 36)
-	_fala.visible = false
-	var placa := _rotulo(Tema.TEXTOS.loja_nome, Vector3(0.9 + 2.0 * ESPACO, 2.35, -0.2), 60)
-	placa.modulate = Tema.DOODLE
-	_atualizar()
-	_desenhar()
+	layer = 50
+	_tela.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_tela.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tela.draw.connect(_desenhar)
+	_tela.visible = false
+	add_child(_tela)
+	for c in CORDEIS:
+		var tex: Texture2D = load("res://arte/2d/%s.svg" % c[3])
+		_capas.append(tex)
+		var guarda := TextureRect.new()  # Godot 4.7: textura só usada em draw_* sai branca; um nó com ela resolve
+		guarda.texture = tex
+		guarda.modulate.a = 0.0
+		guarda.size = Vector2(1, 1)
+		_tela.add_child(guarda)
 
 
-func _rotulo(texto: String, pos: Vector3, tam: int) -> Label3D:
-	var l := Label3D.new()
-	l.text = texto
-	l.font_size = tam
-	l.pixel_size = 0.005
-	l.modulate = Tema.CONTORNO
-	l.outline_size = 10
-	l.position = pos
-	add_child(l)
-	return l
+func abrir() -> void:
+	aberta = true
+	_tela.visible = true
+	banca = 0
+	item = vestida
+	lendo = -1
+	_fala = Tema.TEXTOS.loja_ola
+	main.borracha.controlavel = false
+	main.borracha.velocity = Vector3.ZERO
+	main.hud.visible = false
+	Musica.sfx("checkpoint", 0.0)
 
 
-func _atualizar() -> void:
-	for i in ROUPAS.size():  # preço = número + estrelinha desenhada do lado (_desenhar)
-		var l := _precos[i]
-		l.text = Tema.TEXTOS.loja_vestindo if i == vestida else ("" if compradas.has(i) else str(ROUPAS[i][1]))
-		l.font_size = 30 if i == vestida else 48
-		l.position.x = 0.9 + i * ESPACO - (0.0 if i == vestida else 0.1)
+func fechar() -> void:
+	aberta = false
+	_tela.visible = false
+	main.borracha.controlavel = true
+	main.hud.visible = true
+	Musica.sfx("clique", 0.0)
 
 
-## Índice da roupa em que ela está parada na frente (-1 = nenhuma).
-func _na_frente() -> int:
-	var b: Node3D = main.borracha
-	var lx := b.global_position.x - global_position.x
-	if absf(b.global_position.y - global_position.y) > 0.6:
-		return -1
-	for i in ROUPAS.size():
-		if absf(lx - (0.9 + i * ESPACO)) < PERTO:
-			return i
-	return -1
+func _qtd() -> int:
+	return [ROUPAS.size(), CORDEIS.size(), 1][banca]
 
 
 func _process(delta: float) -> void:
-	_t += delta
-	_t_desenho -= delta
-	if _t_desenho <= 0.0:
-		_t_desenho = 0.12
-		_desenhar()
-	var b: Node3D = main.borracha
-	var lx := b.global_position.x - global_position.x
-	_fala.visible = lx > -2.5 and lx < 0.9 + ROUPAS.size() * ESPACO and absf(b.global_position.y - global_position.y) < 2.0
-	var i := _na_frente()
-	_aviso.visible = i >= 0
-	if i < 0:
+	if not aberta:
 		return
-	var preco: int = ROUPAS[i][1]
-	_aviso.position = Vector3(0.9 + i * ESPACO, 1.35, 0.2)
-	if i == vestida:
-		_aviso.text = ROUPAS[i][0]
-	elif compradas.has(i):
-		_aviso.text = Tema.TEXTOS.loja_vestir
-	elif main.estrelas >= preco:
-		_aviso.text = Tema.TEXTOS.loja_comprar % preco
-	else:
-		_aviso.text = Tema.TEXTOS.loja_falta % (preco - main.estrelas)
-	if Input.is_action_just_pressed("cima") and i != vestida:
-		comprar(i)
+	_t += delta
+	_tela.queue_redraw()
+	var esq := Input.is_action_just_pressed("esquerda")
+	var dir := Input.is_action_just_pressed("direita")
+	var ok := Input.is_action_just_pressed("pular") or Input.is_action_just_pressed("ui_accept")
+	var sair := Input.is_action_just_pressed("atacar") or Input.is_action_just_pressed("ui_cancel")
+	if lendo >= 0:  # leitor: ←/→ vira a página, X fecha o folheto
+		var paginas := ceili(_estrofes.size() / float(ESTROFES_POR_PAGINA)) + 1  # +1: a capa
+		if dir or ok:
+			pagina = mini(pagina + 1, paginas - 1)
+			Musica.sfx("clique", 0.1)
+		elif esq:
+			pagina = maxi(pagina - 1, 0)
+			Musica.sfx("clique", 0.1)
+		elif sair:
+			lendo = -1
+		return
+	if sair:
+		fechar()
+		return
+	if Input.is_action_just_pressed("cima"):
+		banca = (banca + BANCAS.size() - 1) % BANCAS.size()
+		item = 0
+	elif Input.is_action_just_pressed("baixo"):
+		banca = (banca + 1) % BANCAS.size()
+		item = 0
+	elif esq:
+		item = (item + _qtd() - 1) % _qtd()
+	elif dir:
+		item = (item + 1) % _qtd()
+	elif ok:
+		match banca:
+			0: comprar(item)
+			1: comprar_cordel(item)
+			2: comprar_carretel()
 
 
 ## Compra (se der) e veste a roupa i. Devolve se vestiu.
@@ -129,60 +130,180 @@ func comprar(i: int) -> bool:
 		var preco: int = ROUPAS[i][1]
 		if main.estrelas < preco:
 			Musica.sfx("clique", 0.0)
-			_fala.text = Tema.TEXTOS.loja_pobre
+			_fala = Tema.TEXTOS.loja_pobre
 			return false
 		main.gastar_estrelas(preco)
 		compradas[i] = true
-		_fala.text = Tema.TEXTOS.loja_obrigado
+		_fala = Tema.TEXTOS.loja_obrigado
 	vestida = i
 	Personagens.pintar(main.borracha.m, ROUPAS[i][2])
 	main.borracha.m.rosto.expressar("feliz", 1.0)
 	Musica.sfx("checkpoint", 0.0)
-	_atualizar()
 	return true
 
 
-## O vendedor: rabisco redondo de lápis com um bigodão, chapéu-coco e uma barraquinha.
+## Compra o cordel i (se ainda não tem) e abre pra ler. Devolve se abriu.
+func comprar_cordel(i: int) -> bool:
+	var c: Array = CORDEIS[i]
+	if c[4] == "":
+		_fala = Tema.TEXTOS.cordel_falta
+		Musica.sfx("clique", 0.0)
+		return false
+	if not cordeis.has(i):
+		if main.estrelas < c[2]:
+			_fala = Tema.TEXTOS.loja_pobre
+			Musica.sfx("clique", 0.0)
+			return false
+		main.gastar_estrelas(c[2])
+		cordeis[i] = true
+		Musica.sfx("checkpoint", 0.0)
+	var f := FileAccess.open("res://cordeis/%s.txt" % c[4], FileAccess.READ)
+	_estrofes = f.get_as_text().strip_edges().split("\n\n") if f else PackedStringArray()
+	lendo = i
+	pagina = 0
+	return true
+
+
+## Troca 1 medalha por 1 carretel: cabe mais fita no chapéu. Devolve se comprou.
+func comprar_carretel() -> bool:
+	if carreteis >= CARRETEIS:
+		_fala = Tema.TEXTOS.carretel_acabou
+		return false
+	if main.medalhas < 1:
+		_fala = Tema.TEXTOS.carretel_sem_medalha
+		Musica.sfx("clique", 0.0)
+		return false
+	main.medalhas -= 1
+	carreteis += 1
+	main.caneta.aumentar_capacidade(main.capacidade())
+	Musica.sfx("refil", 0.0)
+	_fala = Tema.TEXTOS.carretel_comprou
+	main.hud.dica_temporaria("dica_mais_tinta", "", 4.0)
+	return true
+
+
+# ---------------------------------------------------------------- desenho
+
 func _desenhar() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(_t * 8.0)
-	var corpo := []
-	for k in 19:
-		var a := TAU * k / 18.0
-		var r := 0.4 + rng.randf_range(-0.03, 0.03)
-		corpo.append(Vector3(cos(a) * r, 0.52 + sin(a) * r * 1.05, 0))
-	var mexe := sin(_t * 3.0) * 0.03  # o bigode balança quando ele fala
-	var bigode := []  # bigodão: cada lado em 3 traços juntos, com a ponta enrolada pra cima
-	for s in [-1.0, 1.0]:
-		for g in [-0.035, 0.0, 0.035]:
-			var lado := []
-			for k in 9:
-				var u := k / 8.0
-				var grosso: float = g * sin(u * PI) * 1.4
-				lado.append(Vector3(s * (0.03 + u * 0.48), 0.46 - sin(u * PI) * 0.1 + u * u * u * 0.24 + grosso + mexe * u, 0))
-			bigode.append(lado)
-	var chapeu := [Vector3(-0.3, 0.92, 0), Vector3(0.3, 0.92, 0), Vector3(0.2, 0.95, 0), Vector3(0.2, 1.25, 0),
-		Vector3(-0.2, 1.25, 0), Vector3(-0.2, 0.95, 0), Vector3(-0.3, 0.92, 0)]
-	var pernas := [[Vector3(-0.15, 0.14, 0), Vector3(-0.18, 0.0, 0), Vector3(-0.28, 0.0, 0)],
-		[Vector3(0.15, 0.14, 0), Vector3(0.18, 0.0, 0), Vector3(0.28, 0.0, 0)]]
-	var braco := [Vector3(0.38, 0.5, 0), Vector3(0.6, 0.62 + mexe, 0), Vector3(0.72, 0.8 + mexe * 2.0, 0)]  # apontando as roupas
-	# barraquinha: dois postes e um toldo em zigue-zague por cima das prateleiras
-	var x1 := 0.9 + (ROUPAS.size() - 1) * ESPACO + 0.45
-	var toldo := []
-	var k2 := 0
-	var x := 0.45
-	while x <= x1 + 0.01:
-		toldo.append(Vector3(x, 2.05 - (0.12 if k2 % 2 == 1 else 0.0), 0))
-		x += 0.25
-		k2 += 1
-	var linhas := [corpo] + bigode + [chapeu, braco] + pernas
-	for i in ROUPAS.size():
-		if not compradas.has(i):
-			var c := Vector3(0.9 + i * ESPACO + 0.13, 0.95, 0)
-			var estrela := []
-			for k in 11:
-				var a := PI / 2.0 + TAU * k / 10.0
-				estrela.append(c + Vector3(cos(a), sin(a), 0) * (0.1 if k % 2 == 0 else 0.045))
-			linhas.append(estrela)
-	linhas += [[Vector3(0.45, 0.0, 0), Vector3(0.45, 2.05, 0)], [Vector3(x1, 0.0, 0), Vector3(x1, 2.05, 0)], toldo]
-	Modelos.tiras(_im, linhas, 0.05, _mat, 0.21)
+	var t := _tela
+	t.draw_rect(Rect2(0, 0, 1280, 720), Color(0.55, 0.32, 0.18))  # parede de taipa
+	for i in 9:  # tábuas
+		t.draw_line(Vector2(0, 80 * i + 20), Vector2(1280, 80 * i + 20), Color(0.45, 0.25, 0.13), 4.0)
+	t.draw_rect(Rect2(0, 600, 1280, 120), Color(0.3, 0.18, 0.1))
+	_bandeirinhas(t)
+	if lendo >= 0:
+		_leitor(t)
+		return
+	Icones.texto(t, fonte, Tema.TEXTOS.casa_nome, Vector2(640, 92), 44, Tema.CONTORNO)
+	for b in BANCAS.size():  # abas das bancas
+		var r := Rect2(300 + b * 240, 130, 200, 46)
+		t.draw_rect(r, Color(0.98, 0.93, 0.8) if b == banca else Color(0.7, 0.6, 0.45))
+		t.draw_rect(r, Tema.CONTORNO, false, 3.0)
+		t.draw_string(fonte, r.position + Vector2(0, 32), BANCAS[b], HORIZONTAL_ALIGNMENT_CENTER, 200, 24, Tema.CONTORNO)
+	var n := _qtd()
+	var larg := 200.0
+	var x0 := 640.0 - n * (larg + 20.0) / 2.0
+	for i in n:
+		var r := Rect2(x0 + i * (larg + 20.0), 210, larg, 280)
+		t.draw_rect(r, Color(0.98, 0.95, 0.86))
+		t.draw_rect(r, Tema.VERMELHO if i == item else Tema.CONTORNO, false, 8.0 if i == item else 3.0)
+		match banca:
+			0: _carta_roupa(t, r, i)
+			1: _carta_cordel(t, r, i)
+			2: _carta_carretel(t, r)
+	# o que está escolhido e a fala da Mestra (dona da casinha)
+	t.draw_string(fonte, Vector2(0, 540), _descricao(), HORIZONTAL_ALIGNMENT_CENTER, 1280, 26, Color(1, 0.97, 0.88))
+	t.draw_string(fonte, Vector2(0, 585), "“" + _fala + "”", HORIZONTAL_ALIGNMENT_CENTER, 1280, 24, Color(1, 0.85, 0.5))
+	_moedas(t, Vector2(40, 650))
+	t.draw_string(fonte, Vector2(0, 700), Tema.TEXTOS.casa_controles, HORIZONTAL_ALIGNMENT_CENTER, 1280, 20, Color(1, 0.97, 0.88, 0.8))
+
+
+func _bandeirinhas(t: Control) -> void:
+	var cores := [Tema.VERMELHO, Color(0.97, 0.78, 0.12), Tema.AZUL, Color(0.11, 0.6, 0.3)]
+	for i in 32:
+		var x := i * 40.0 + 20.0
+		var y := 18.0 + sin(i * 0.4) * 6.0 + sin(_t * 2.0 + i) * 2.0
+		t.draw_colored_polygon(PackedVector2Array([Vector2(x - 15, y), Vector2(x + 15, y), Vector2(x, y + 30)]), cores[i % 4])
+
+
+func _carta_roupa(t: Control, r: Rect2, i: int) -> void:
+	var cores: Array = ROUPAS[i][2] if ROUPAS[i][2] != [] else [Personagens.COR_COPA, Personagens.COR_FAIXA]
+	var c := r.get_center() + Vector2(0, -40)
+	var copa := PackedVector2Array([c + Vector2(-60, 40), c + Vector2(-45, -50), c + Vector2(0, -75), c + Vector2(45, -50), c + Vector2(60, 40)])
+	t.draw_colored_polygon(copa, cores[0])
+	t.draw_rect(Rect2(c + Vector2(-70, 20), Vector2(140, 34)), cores[1])
+	t.draw_polyline(copa + PackedVector2Array([copa[0]]), Tema.CONTORNO, 4.0)
+	t.draw_rect(Rect2(c + Vector2(-70, 20), Vector2(140, 34)), Tema.CONTORNO, false, 4.0)
+	t.draw_string(fonte, Vector2(r.position.x, r.end.y - 62), ROUPAS[i][0], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 22, Tema.CONTORNO)
+	var preco := "vestindo" if i == vestida else ("já é sua" if compradas.has(i) else "%d espelhinhos" % ROUPAS[i][1])
+	t.draw_string(fonte, Vector2(r.position.x, r.end.y - 26), preco, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 20, Tema.TINTA)
+
+
+func _carta_cordel(t: Control, r: Rect2, i: int) -> void:
+	var c: Array = CORDEIS[i]
+	var capa := Rect2(r.position + Vector2(14, 14), Vector2(r.size.x - 28, 190))
+	_capa(t, capa, i, 12)
+	var preco := "já é seu" if cordeis.has(i) else ("em breve" if c[4] == "" else "%d espelhinhos" % c[2])
+	t.draw_string(fonte, Vector2(r.position.x, r.end.y - 30), preco, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 20, Tema.TINTA)
+
+
+## Capa de folheto: papel, título em cima, xilogravura no meio, autor embaixo.
+func _capa(t: Control, r: Rect2, i: int, tam: int) -> void:
+	var c: Array = CORDEIS[i]
+	t.draw_rect(r, Color(0.95, 0.9, 0.78))
+	var h_titulo := r.size.y * 0.33
+	t.draw_multiline_string(fonte, r.position + Vector2(6, tam + 4), (c[0] as String).to_upper(), HORIZONTAL_ALIGNMENT_CENTER,
+		r.size.x - 12, tam, 3, Tema.CONTORNO)
+	var img := Rect2(r.position + Vector2(r.size.x * 0.08, h_titulo), Vector2(r.size.x * 0.84, r.size.y * 0.52))
+	t.draw_texture_rect(_capas[i], img, false)
+	t.draw_rect(img, Tema.CONTORNO, false, 2.0)
+	t.draw_string(fonte, Vector2(r.position.x, r.end.y - 6), c[1], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, tam, Tema.CONTORNO)
+	t.draw_rect(r, Tema.CONTORNO, false, 3.0)
+
+
+func _carta_carretel(t: Control, r: Rect2) -> void:
+	var c := r.get_center() + Vector2(0, -40)
+	t.draw_rect(Rect2(c + Vector2(-50, -70), Vector2(100, 16)), Color(0.66, 0.45, 0.24))
+	t.draw_rect(Rect2(c + Vector2(-50, 54), Vector2(100, 16)), Color(0.66, 0.45, 0.24))
+	for k in 6:
+		t.draw_rect(Rect2(c + Vector2(-38 + k * 12.7, -54), Vector2(12.7, 108)), Tema.FITAS[k % Tema.FITAS.size()])
+	t.draw_rect(Rect2(c + Vector2(-50, -70), Vector2(100, 140)), Tema.CONTORNO, false, 4.0)
+	var resta := CARRETEIS - carreteis
+	t.draw_string(fonte, Vector2(r.position.x, r.end.y - 62), "%d na banca" % resta, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 22, Tema.CONTORNO)
+	t.draw_string(fonte, Vector2(r.position.x, r.end.y - 26), "1 medalha", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 20, Tema.TINTA)
+
+
+func _descricao() -> String:
+	match banca:
+		0: return ROUPAS[item][0]
+		1: return "%s — %s" % [CORDEIS[item][0], CORDEIS[item][1]]
+	return Tema.TEXTOS.carretel_desc
+
+
+func _moedas(t: Control, p: Vector2) -> void:
+	Hud.estrela(t, p, 14.0, 0.0, 1.0)
+	t.draw_string(fonte, p + Vector2(22, 9), "x %d" % main.estrelas, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 0.97, 0.88))
+	Hud.medalha(t, p + Vector2(120, 0), 14.0)
+	t.draw_string(fonte, p + Vector2(142, 9), "x %d" % main.medalhas, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 0.97, 0.88))
+
+
+## Folheto aberto: página 0 é a capa; depois, duas estrofes por página.
+func _leitor(t: Control) -> void:
+	var folha := Rect2(290, 50, 700, 620)
+	t.draw_rect(folha.grow(6), Tema.CONTORNO)
+	t.draw_rect(folha, Color(0.97, 0.94, 0.84))
+	var paginas := ceili(_estrofes.size() / float(ESTROFES_POR_PAGINA)) + 1
+	if pagina == 0:
+		_capa(t, Rect2(390, 80, 500, 540), lendo, 30)
+	else:
+		var y := 110.0
+		for k in ESTROFES_POR_PAGINA:
+			var e := (pagina - 1) * ESTROFES_POR_PAGINA + k
+			if e >= _estrofes.size():
+				break
+			for linha in _estrofes[e].split("\n"):
+				t.draw_string(fonte, Vector2(380, y), linha, HORIZONTAL_ALIGNMENT_LEFT, 560, 24, Tema.CONTORNO)
+				y += 32.0
+			y += 30.0
+	t.draw_string(fonte, Vector2(290, 655), "%d / %d" % [pagina + 1, paginas], HORIZONTAL_ALIGNMENT_CENTER, 700, 20, Tema.GRAFITE)
+	t.draw_string(fonte, Vector2(0, 705), Tema.TEXTOS.cordel_controles, HORIZONTAL_ALIGNMENT_CENTER, 1280, 20, Color(1, 0.97, 0.88, 0.85))

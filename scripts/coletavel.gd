@@ -17,7 +17,6 @@ var tipo := "estrela"
 var ativo := true
 var visual := Node3D.new()
 var _t := randf() * TAU
-var _rastro: Node3D
 
 
 static func criar(tipo_: String, p: Vector3) -> Coletavel:
@@ -38,8 +37,6 @@ func _ready() -> void:
 	add_child(visual)
 	visual.add_child(_modelo())
 	body_entered.connect(_entrou)
-	if tipo == "estrela_tinta":
-		_pista()
 
 
 func _entrou(b: Node3D) -> void:
@@ -52,7 +49,7 @@ func _process(delta: float) -> void:
 	visual.position.y = sin(_t * 3.0) * 0.08
 	if tipo == "estrela" or tipo == "tubo":
 		visual.rotation.y = _t * 2.2
-	elif tipo == "estrela_tinta":
+	elif tipo == "medalha":
 		visual.rotation.y = sin(_t * 1.3) * 0.7  # balança, sem girar
 	else:
 		visual.rotation.z = sin(_t * 2.0) * 0.15
@@ -68,40 +65,6 @@ func pegar() -> void:
 	if tipo == "tubo" or tipo == "mola":
 		tw.tween_interval(VOLTA_TUBO if tipo == "tubo" else VOLTA_MOLA)
 		tw.tween_callback(voltar)
-	if _rastro:  # a trilha some junto
-		_rastro.create_tween().tween_property(_rastro, "scale", Vector3.ZERO, 1.0)
-
-
-## Pista na folha: pegadinhas de tinta (bolinhas que vão diminuindo) saindo de perto da estrela
-## escondida, e uma estrelinha rabiscada no começo. Quem repara desconfia que tem algo ali.
-func _pista() -> void:
-	_rastro = Node3D.new()
-	_rastro.top_level = true
-	add_child(_rastro)
-	_rastro.global_position = Vector3(global_position.x, global_position.y, -0.7)
-	var mat := Modelos.mat_linha(Color(Tema.TINTA, 0.55))
-	var lado := -1.0 if int(global_position.x * 7.0) % 2 == 0 else 1.0  # pra um lado ou pro outro
-	for k in 6:
-		var d := Vector3(lado * (0.35 + k * 0.42), -0.55 - k * 0.38 + sin(k * 1.7) * 0.12, 0)
-		var bola := Modelos.esfera(0.09 - k * 0.008, Tema.TINTA)
-		bola.material_override = mat
-		bola.scale = Vector3(1.0, 1.0, 0.1)
-		bola.position = d
-		_rastro.add_child(bola)
-	var pts := PackedVector2Array()
-	for i in 10:
-		var a := PI / 2.0 + TAU * i / 10.0
-		pts.append(Vector2(cos(a), sin(a)) * (0.22 if i % 2 == 0 else 0.1))
-	var rab := []
-	for p in pts:
-		rab.append(Vector3(p.x, p.y, 0))
-	rab.append(rab[0])
-	var im := ImmediateMesh.new()
-	Modelos.tiras(im, [rab], 0.035, mat)
-	var mi := MeshInstance3D.new()
-	mi.mesh = im
-	mi.position = Vector3(lado * 2.95, -2.95, 0)
-	_rastro.add_child(mi)
 
 
 func voltar() -> void:
@@ -115,8 +78,8 @@ func _modelo() -> Node3D:
 	match tipo:
 		"estrela":  # espelhinho do chapéu de Guerreiro
 			raiz.add_child(_desenho("espelhinho", 0.0045))
-		"estrela_tinta":  # carretel de fitas: cabe mais fita na fita
-			raiz.add_child(_desenho("carretel", 0.0042))
+		"medalha":  # medalha do quebra-cabeça: troca por carretel na casinha
+			raiz.add_child(_desenho("medalha", 0.006))
 		"tubo":  # novelo de fita: enche o chapéu
 			raiz.add_child(_desenho("novelo", 0.0042))
 		"mola":  # mola de caderno espiral, desenhada a caneta

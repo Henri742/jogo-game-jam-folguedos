@@ -197,7 +197,7 @@ func _golpe(delta: float) -> void:
 		return
 	golpe += delta
 	if golpe >= GOLPE_ACERTO.x and golpe <= GOLPE_ACERTO.y:
-		for r in get_tree().get_nodes_in_group("rabisco") + get_tree().get_nodes_in_group("chefe"):
+		for r in get_tree().get_nodes_in_group("rabisco") + get_tree().get_nodes_in_group("chefe") + get_tree().get_nodes_in_group("alvo"):
 			if r in _acertados or not r.vivo:
 				continue
 			var dx: float = (r.global_position.x - global_position.x) * dir
@@ -386,9 +386,34 @@ func morrer_anim() -> void:
 	golpe = -1.0
 	velocity = Vector3.ZERO
 	m.rosto.expressar("desmaio")
-	var tw := create_tween().set_parallel()
-	tw.tween_property(visual, "rotation:z", visual.rotation.z + TAU * 1.5, 0.9)
-	tw.tween_property(m.corpo, "scale", Vector3(1.4, 0.2, 1.2), 0.9)
+	# pulinho de susto, rodopia no ar e cai sentado, espalhando fitinha e com estrelinhas rodando na cabeça
+	var tw := create_tween()
+	tw.tween_property(visual, "position:y", 1.1, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.parallel().tween_property(visual, "rotation:z", TAU, 0.7)
+	tw.tween_property(visual, "position:y", 0.0, 0.3).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(m.corpo, "scale", Vector3(1.25, 0.75, 1.0), 0.08)
+	tw.tween_property(m.corpo, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	for i in 16:
+		var f := Modelos.caixa(Vector3(0.05, 0.2, 0.01), Tema.FITAS[i % Tema.FITAS.size()])
+		main.add_child(f)
+		f.global_position = global_position + Vector3(0, 0.8, 0.3)
+		var a := TAU * i / 16.0
+		var tf := f.create_tween()
+		tf.tween_property(f, "global_position", f.global_position + Vector3(cos(a), sin(a) + 0.6, 0) * 1.6, 0.6).set_ease(Tween.EASE_OUT)
+		tf.parallel().tween_property(f, "rotation:z", randf_range(-8, 8), 1.2)
+		tf.tween_property(f, "scale", Vector3.ZERO, 0.5)
+		tf.tween_callback(f.queue_free)
+	var roda := Node3D.new()  # estrelinhas tontas
+	roda.position = Vector3(0, 1.25, 0.2)
+	visual.add_child(roda)
+	for i in 3:
+		var e := Modelos.esfera(0.07, Color(1.0, 0.82, 0.15))
+		e.position = Vector3(cos(TAU * i / 3.0) * 0.35, 0, sin(TAU * i / 3.0) * 0.35)
+		roda.add_child(e)
+	var tr := roda.create_tween().set_loops(8)
+	tr.tween_property(roda, "rotation:y", TAU, 0.45).from(0.0)
+	tr.finished.connect(roda.queue_free)
+	get_tree().create_timer(3.0).timeout.connect(func(): if is_instance_valid(roda): roda.queue_free())
 
 
 func reviver(pos: Vector3) -> void:

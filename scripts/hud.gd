@@ -34,6 +34,8 @@ var _cartaz := 0.0
 var _treme_estrela := 0.0
 var _voando: Array = []  # estrelinhas perdidas saindo do contador: [posição, velocidade, giro]
 var _revela := 0.0
+var iris := 1.0  # 1 = tela aberta; fecha (0) num círculo em volta do Chapéu quando ele perde
+var _ditas := {}  # cada dica temporária aparece uma vez só
 var guia_tela := Vector2(70, 250)  # onde está (na tela) a cabeça da Pastorinha que fala: o balão aponta pra ela
 var menu := PanelContainer.new()
 var popup := PanelContainer.new()
@@ -68,6 +70,9 @@ func definir_dica(texto_chave: String, acao: String, ancora := Vector3.INF, form
 
 
 func dica_temporaria(texto_chave: String, acao: String, segundos := 4.0) -> void:
+	if _ditas.has(texto_chave):
+		return
+	_ditas[texto_chave] = true
 	temp_txt = Tema.TEXTOS.get(texto_chave, "")
 	temp_acao = acao
 	temp_t = segundos
@@ -146,9 +151,8 @@ func _desenhar() -> void:
 	tela.draw_string(fonte, CONTADOR + treme + Vector2(20, 9), "x %d" % main.estrelas, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, cor_n)
 	for v in _voando:
 		estrela(tela, v[0], 13.0, v[2] * v[3], 1.0 - v[3] / 1.2)
-	estrela_tinta(tela, CONTADOR_TINTA, 13.0 * (1.0 + 0.5 * _pulso_tinta), t, 1.0)
-	tela.draw_string(fonte, CONTADOR_TINTA + Vector2(20, 9), "%d/%d" % [main.estrelas_tinta, main.ESTRELAS_TINTA.size()],
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Tema.TINTA)
+	medalha(tela, CONTADOR_TINTA, 13.0 * (1.0 + 0.5 * _pulso_tinta))
+	tela.draw_string(fonte, CONTADOR_TINTA + Vector2(20, 9), "x %d" % main.medalhas, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Tema.TINTA)
 	_barra_fita()
 	if main.mola > 0.0:  # pé-de-vento: ícone e o tempo que falta
 		var p := CONTADOR_TINTA + Vector2(0, 72)
@@ -172,6 +176,12 @@ func _desenhar() -> void:
 			_forma(centro_placa, Vector2(440, 0), dica_forma, dica_cor, c[0], c[1], tipo)
 		else:
 			_forma(Vector2(360, 215), Vector2(420, 0), "balao", Tema.TINTA, c[0], c[1], tipo)
+	if iris < 1.0:  # roda que fecha: anel preto enorme em volta de um buraco no Chapéu
+		var cc: Vector2 = main.camera.unproject_position(main.borracha.global_position + Vector3(0, 0.6, 0))
+		var r := 1500.0 * iris
+		tela.draw_arc(cc, r + 1500.0, 0.0, TAU, 96, Color(0.07, 0.05, 0.08), 3000.0, true)
+		if r > 4.0:
+			tela.draw_arc(cc, r, 0.0, TAU, 96, Tema.VERMELHO, 8.0, true)
 	# texto grande
 	if centro != "":
 		Icones.texto(tela, fonte, centro, Vector2(640, 300), 56, Tema.CONTORNO)
@@ -195,6 +205,14 @@ static func estrela_tinta(ci: CanvasItem, c: Vector2, r: float, t: float, a: flo
 
 
 ## Espelhinho do chapéu de Guerreiro (arte/2d/espelhinho.svg).
+## Medalha dourada com fitinha vermelha (moeda rara dos quebra-cabeças).
+static func medalha(ci: CanvasItem, c: Vector2, r: float) -> void:
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.6, -r * 1.9), c + Vector2(r * 0.6, -r * 1.9), c + Vector2(0, -r * 0.6)]), Tema.VERMELHO)
+	ci.draw_circle(c, r, Color(0.96, 0.76, 0.1))
+	ci.draw_arc(c, r, 0.0, TAU, 24, Tema.CONTORNO, 2.5, true)
+	ci.draw_arc(c, r * 0.6, 0.0, TAU, 20, Color(0.69, 0.48, 0.04), 2.0, true)
+
+
 static func estrela(ci: CanvasItem, c: Vector2, r: float, giro: float, a: float) -> void:
 	_icone(ci, "espelhinho", c, r * 1.1, giro, a)
 
@@ -269,7 +287,7 @@ func _forma(c: Vector2, tam: Vector2, forma: String, cor: Color, txt: String, ac
 		var a := TAU * i / n
 		var r := _raio(forma, a) + sin(a * 3.0 + t * 2.0) * 0.012  # tremidinho de mão
 		pts.append(c + Vector2(cos(a) * tam.x / 2.0, sin(a) * tam.y / 2.0) * r)
-	if forma == "balao":  # rabicho apontando pra Pastorinha que está falando, lá no chão
+	if forma == "balao" and guia_tela != Vector2.INF:  # rabicho apontando pra Pastorinha que está falando, lá no chão
 		var dir := guia_tela - c
 		var i := int(round(fposmod(dir.angle(), TAU) / TAU * n)) % n
 		pts.insert(i, c + dir * 0.88)

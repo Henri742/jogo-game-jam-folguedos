@@ -28,8 +28,9 @@ func _ready() -> void:
 	var b: Borracha = main.borracha
 	checar(b.is_on_floor(), "borracha cai e fica no chão")
 	checar(main.em_jogo and b.controlavel, "o jogo começa direto (a abertura é só o vídeo)")
-	checar(main.coletaveis.size() == main.ESTRELAS.size() + main.ESTRELAS_TINTA.size() + main.TUBOS.size() + main.HABILIDADES.size() + main.MOLAS.size(), "coletáveis na fase")
-	checar(is_equal_approx(Caneta.TINTA_MAX + main.ESTRELAS_TINTA.size() / 2 * main.TINTA_POR_PAR, Caneta.TINTA_TETO), "todas as estrelas de tinta enchem a carga inteira da caneta")
+	checar(main.coletaveis.size() == main.ESTRELAS.size() + main.TUBOS.size() + main.HABILIDADES.size() + main.MOLAS.size(), "coletáveis na fase")
+	checar(is_equal_approx(Caneta.TINTA_MAX + Loja.CARRETEIS * main.TINTA_POR_CARRETEL, Caneta.TINTA_TETO), "todos os carretéis enchem a carga inteira da fita")
+	checar(main.SEGREDOS.size() == Loja.CARRETEIS, "uma medalha escondida por carretel")
 
 	var raio := PhysicsRayQueryParameters3D.create(Vector3(main.X_GRADE - 2, main.TETO - 0.5, 0), Vector3(main.X_GRADE + 2, main.TETO - 0.5, 0), 1)
 	checar(main.get_world_3d().direct_space_state.intersect_ray(raio).get("collider") == main.grade, "grade do Apontador vai até o teto (escada não passa)")
@@ -235,15 +236,23 @@ func _ready() -> void:
 	while main.estrelas < 5:
 		main.pegar(livres.pop_front())
 	checar(main.estrelas == 5 and c.tinta_max == Caneta.TINTA_MAX, "estrelinhas não mudam a tinta")
-	# estrela de tinta: deixa trilha na folha, e a cada 2 cabe mais tinta
-	var et: Array = main.coletaveis.filter(func(k): return k.tipo == "estrela_tinta")
-	await espera(1.2)
-	checar(et[0]._rastro != null and et[0]._rastro.get_child_count() == 7 and et[0].find_children("*", "AudioStreamPlayer3D").is_empty(), "estrela de tinta tem trilha na folha e não faz barulho")
-	main.pegar(et[0])
-	checar(main.estrelas_tinta == 1 and c.tinta_max == Caneta.TINTA_MAX, "1 estrela de tinta ainda não muda a tinta")
-	main.pegar(et[1])
+	# quebra-cabeça do cordão dá medalha; medalha compra carretel na casinha
+	var q: Cordao = main.find_children("*", "Cordao", true, false)[0]
+	var n0: int = main.coletaveis.size()
+	for i in q.alvo.size():
+		while q.atual[i] != q.alvo[i]:
+			q._bateu(i)
+	checar(q.feito and main.coletaveis.size() == n0 + 1 and main.coletaveis[-1].tipo == "medalha", "cordão certo solta a medalha")
+	checar(not main.loja.comprar_carretel(), "sem medalha não leva carretel")
+	main.pegar(main.coletaveis[-1])
+	checar(main.medalhas == 1, "pega a medalha")
+	checar(main.loja.comprar_carretel() and main.medalhas == 0, "medalha vira carretel")
 	await espera(0.8)
-	checar(c.tinta_max == Caneta.TINTA_MAX + main.TINTA_POR_PAR and c.tinta == c.tinta_max, "2 estrelas de tinta: cabe mais e enche (%.0f)" % c.tinta_max)
+	checar(c.tinta_max == Caneta.TINTA_MAX + main.TINTA_POR_CARRETEL and c.tinta == c.tinta_max, "carretel: cabe mais e enche (%.0f)" % c.tinta_max)
+	main.estrelas = 5
+	checar(main.loja.comprar_cordel(0) and main.estrelas == 2 and main.loja._estrofes.size() == 31, "cordel custa menos que roupa e abre pra ler")
+	checar(not main.loja.comprar_cordel(1), "cordel que não chegou não se compra")
+	main.loja.lendo = -1
 	# tubinho de tinta enche a PIC e volta depois
 	var tubo: Coletavel = main.coletaveis.filter(func(k): return k.tipo == "tubo")[0]
 	c.tinta = 3.0
@@ -301,7 +310,7 @@ func _ready() -> void:
 	main.pegar(depois[1])
 	checar(main.estrelas == salvas + 2, "pegou mais 2 depois do checkpoint")
 	main.morrer()
-	await espera(1.9)
+	await espera(2.7)
 	checar(main.hud._voando.size() == 2, "as 2 estrelinhas perdidas saem voando do contador do HUD")
 	await espera(0.3)
 	checar(b.estado == "normal" and main.vidas == 3 and c.tinta == c.tinta_max, "morre e volta ao checkpoint cheio")

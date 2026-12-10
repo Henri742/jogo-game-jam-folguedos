@@ -6,7 +6,7 @@ extends Node3D
 ## do laço volta enroladinha pro chapéu e a fita gasta nela volta inteira.
 
 const TINTA_MAX := 100.0   # o que cabe no começo
-const TINTA_TETO := 200.0  # o que cabe com todas as estrelas de tinta (main.ESTRELAS_TINTA)
+const TINTA_TETO := 200.0  # o que cabe com todos os carretéis da casinha (Loja.CARRETEIS)
 const CUSTO := 6.0        # tinta por metro desenhado
 const PASSO := 0.18       # distância mínima entre pontos
 const MAX_PONTOS := 80

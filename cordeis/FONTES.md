@@ -1,0 +1,17 @@
+# Cordéis da banca da Casinha da Mestra
+
+| Cordel | Autor | Texto | Situação |
+|---|---|---|---|
+| A Chegada de Lampião no Inferno | José Pacheco (†27/04/1954) | `lampiao_inferno.txt` — transcrição da "versão completa" publicada em blogkairu.blogspot.com (2015) | no jogo |
+| O Grande Debate de Lampião com São Pedro | José Pacheco | não achei transcrição completa online | "em breve" |
+| A Intriga do Cachorro com o Gato | José Pacheco | idem | "em breve" |
+| Lampião e a Velha Feiticeira | José Pacheco | idem (folheto digitalizado no acervo Raymond Cantel, Univ. de Poitiers, item 2134) | "em breve" |
+| História da Princesa Rosamunda ou A Morte do Gigante | José Pacheco | idem | "em breve" |
+
+**Domínio público:** no Brasil a obra entra em domínio público em 1º de janeiro do ano seguinte aos 70 anos da morte do autor
+(Lei 9.610/98, art. 41). José Pacheco morreu em 1954 (Dicionário Bio-Bibliográfico de Átila de Almeida e José Alves Sobrinho, 1978),
+então os textos dele estão em domínio público desde 01/01/2025.
+
+**Capas:** as capas no jogo são desenhos próprios no estilo xilogravura (`arte/2d/capa_*.svg`), não as capas originais.
+As xilogravuras das edições digitalizadas não trazem o nome do gravador nem a data, então não dá pra garantir que estão
+em domínio público.
