@@ -31,7 +31,27 @@ const MELODIA_TITULO := [
 	[83, 81, 79, 76, 79, -1, 76, 74], [79, -1, -1, -1, 74, -1, 79, -1],
 ]
 
+# Sertão: xaxado em Mi menor (Em, D, C, B), pífano com o Ré sustenido puxando pro Mi
+const RAIZES_SERTAO := [40, 38, 36, 35, 40, 38, 36, 35]
+const ACORDES_SERTAO := [[0, 3, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7], [0, 3, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7]]
+const MELODIA_SERTAO := [
+	[76, -1, 79, 81, 83, -1, 81, 79], [78, -1, 81, -1, 86, 84, 83, 81],
+	[79, -1, 76, 79, 84, -1, 83, -1], [83, -1, 81, 78, 75, -1, -1, -1],
+	[88, -1, 86, 83, 84, -1, 83, 81], [81, -1, 78, 81, 86, -1, 84, 83],
+	[84, 83, 81, 79, 76, -1, 79, -1], [78, -1, 75, 78, 76, -1, -1, -1],
+]
+# Velho Chico: toada de beira de rio em Lá mixolídio (A, G, D, A ... E)
+const RAIZES_RIO := [45, 43, 50, 45, 45, 43, 50, 52]
+const MELODIA_RIO := [
+	[81, -1, 85, 83, 81, -1, 76, -1], [79, -1, 83, 81, 79, -1, 74, -1],
+	[78, -1, 81, 86, 85, -1, 83, 81], [81, -1, -1, 76, 81, -1, -1, -1],
+	[85, -1, 85, 86, 88, -1, 86, 85], [83, -1, 79, 83, 86, -1, 83, 79],
+	[78, 81, 86, -1, 85, 83, 81, 78], [76, -1, 80, 83, 88, -1, -1, -1],
+]
+
 var rng := RandomNumberGenerator.new()
+var _raizes: Array = RAIZES
+var _acordes: Array = ACORDES
 
 
 func _init() -> void:
@@ -43,6 +63,16 @@ func _init() -> void:
 	_salvar("musica_melodia", _melodia(dur), 0.4)
 	_salvar("musica_luta_ritmo", _ritmo(dur, true), 0.5)
 	_salvar("musica_luta_baixo", _luta_baixo(dur), 0.42)
+	# cada mapa tem a sua: mesma batida (as camadas de luta seguem juntas), outra harmonia e outro pífano
+	for m in [["_sertao", RAIZES_SERTAO, ACORDES_SERTAO, MELODIA_SERTAO], ["_rio", RAIZES_RIO, ACORDES, MELODIA_RIO]]:
+		_raizes = m[1]
+		_acordes = m[2]
+		_salvar("musica_base" + m[0], _base(dur), 0.45)
+		_salvar("musica_melodia" + m[0], _melodia(dur, m[3]), 0.4)
+		_salvar("musica_luta_baixo" + m[0], _luta_baixo(dur), 0.42)
+	_raizes = RAIZES
+	_acordes = ACORDES
+	_salvar("musica_chefe", _chefe(dur), 0.6)
 	var titulo := _base(dur)
 	var ritmo := _ritmo(dur, false)
 	var pife := _melodia(dur, MELODIA_TITULO)
@@ -143,6 +173,26 @@ func _eco(b: PackedFloat32Array, atraso: float, ganho: float) -> void:
 
 # ------------------------------------------------------------ camadas
 
+## Luta com o Boi: Mi frígio, zabumba dobrada, baixo martelando em semicolcheia e o pífano gritando.
+func _chefe(dur: float) -> PackedFloat32Array:
+	var b := _ritmo(dur, true)
+	var raizes := [40, 40, 41, 40, 40, 43, 41, 39]
+	for c in COMPASSOS:
+		var t0 := c * BEAT * 4.0
+		_nota(b, t0, BEAT * 4.0, midi(raizes[c] - 12), 0.18, SERRA, 0.4)  # bordão grave
+		for i in 16:
+			var n: int = raizes[c] + (1 if i % 8 == 6 else 0)
+			_nota(b, t0 + i * BEAT / 4.0, BEAT / 4.0, midi(n), 0.16 if i % 4 == 0 else 0.1, SERRA, 14.0)
+		for i in [0, 3, 6]:  # acorde de trítono, em síncope
+			for nota in [0, 6, 10]:
+				_nota(b, t0 + i * BEAT / 2.0, BEAT / 3.0, midi(raizes[c] + 24 + nota), 0.05, QUAD, 8.0, 0.0, 0.3)
+		if c % 2 == 1:  # grito do pífano: sobe em cromático e cai
+			for i in 4:
+				_nota(b, t0 + 2.0 * BEAT + i * BEAT / 4.0, BEAT / 4.0, midi(83 + i), 0.12, TRI, 3.0, 0.0, 0.5, 7.0)
+			_nota(b, t0 + 3.0 * BEAT, BEAT, midi(88), 0.13, TRI, 2.0, midi(76), 0.5, 7.0)
+	return b
+
+
 ## Sanfona (fole de serra macia) e o baixo no passo do baião.
 func _base(dur: float) -> PackedFloat32Array:
 	var b := _buf(dur)
@@ -150,10 +200,10 @@ func _base(dur: float) -> PackedFloat32Array:
 	for c in COMPASSOS:
 		var t0 := c * BEAT * 4.0
 		for p in passo:
-			_nota(b, t0 + p[0] * BEAT, BEAT * 0.7, midi(RAIZES[c] - 12 + p[1]), 0.32, TRI, 4.0)
+			_nota(b, t0 + p[0] * BEAT, BEAT * 0.7, midi(_raizes[c] - 12 + p[1]), 0.32, TRI, 4.0)
 		for i in 4:  # acorde da sanfona no contratempo
-			for nota in ACORDES[c] + [10]:
-				_nota(b, t0 + i * BEAT + BEAT / 2.0, BEAT * 0.45, midi(RAIZES[c] + 12 + nota), 0.035, SERRA, 4.0, 0.0, 0.5, 5.0)
+			for nota in _acordes[c] + [10]:
+				_nota(b, t0 + i * BEAT + BEAT / 2.0, BEAT * 0.45, midi(_raizes[c] + 12 + nota), 0.035, SERRA, 4.0, 0.0, 0.5, 5.0)
 	return b
 
 
@@ -213,10 +263,10 @@ func _luta_baixo(dur: float) -> PackedFloat32Array:
 		var t0 := c * BEAT * 4.0
 		for i in 8:
 			var oitava := 12 if i % 2 == 1 else 0
-			_nota(b, t0 + i * BEAT / 2.0, BEAT / 2.0, midi(RAIZES[c] - 12 + oitava), 0.24, SERRA, 9.0)
+			_nota(b, t0 + i * BEAT / 2.0, BEAT / 2.0, midi(_raizes[c] - 12 + oitava), 0.24, SERRA, 9.0)
 		for i in 4:
-			for nota in ACORDES[c] + [10]:
-				_nota(b, t0 + i * BEAT + BEAT / 2.0, BEAT / 4.0, midi(RAIZES[c] + 12 + nota), 0.045, SERRA, 10.0)
+			for nota in _acordes[c] + [10]:
+				_nota(b, t0 + i * BEAT + BEAT / 2.0, BEAT / 4.0, midi(_raizes[c] + 12 + nota), 0.045, SERRA, 10.0)
 	return b
 
 

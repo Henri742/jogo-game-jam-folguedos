@@ -79,7 +79,10 @@ func _pausa(s: float) -> void:
 
 func falar(texto: String, segundos := 2.0) -> void:
 	fala.text = texto
-	_fala_t = segundos
+	if main and main.hud:  # o balão vai pro HUD, grande e na frente de tudo
+		main.hud.falar_boi(texto, segundos)
+	else:
+		_fala_t = segundos
 	Musica.sfx("mugido" if texto.length() > 20 else "mugido_curto", 0.06)
 	m.rosto.expressar("risada", segundos)
 	m.rosto.falar(minf(segundos, 0.3 + texto.length() * 0.06))

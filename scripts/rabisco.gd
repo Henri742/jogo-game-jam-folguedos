@@ -14,6 +14,11 @@ const TIPOS := {
 	"calango_vermelho": [3, 2.8, 4.6, 4.5, 9.5, Color(0.92, 0.32, 0.22), "calango", 0.0068, Vector2(90, 66), Vector2(1.0, 0.45)],
 	"mandacaru": [3, 0.0, 0.0, 8.0, 0.0, Color(0.45, 0.75, 0.42), "mandacaru", 0.007, Vector2(60, 198), Vector2(0.55, 1.35)],
 	"mandacaru_florido": [4, 0.0, 0.0, 9.0, 0.0, Color(0.38, 0.7, 0.4), "mandacaru", 0.0075, Vector2(60, 198), Vector2(0.6, 1.45)],
+	# Velho Chico: voa em onda e dá rasante no Chapéu
+	"morcego": [2, 1.4, 4.5, 6.0, 0.0, Color(0.55, 0.45, 0.75), "morcego", 0.0055, Vector2(80, 44), Vector2(0.8, 0.45)],
+	# subchefes: grandes, aguentam muito, pulam e correm atrás de longe
+	"siri_rei": [12, 2.0, 3.4, 11.0, 9.0, Color(0.88, 0.22, 0.2), "siri", 0.0135, Vector2(70, 100), Vector2(1.9, 1.3)],
+	"calango_rei": [14, 2.6, 4.4, 14.0, 12.0, Color(0.95, 0.55, 0.1), "calango", 0.0155, Vector2(90, 66), Vector2(2.3, 1.05)],
 }
 const VIDA_MAX := 3
 
@@ -29,6 +34,8 @@ var _desenho: Sprite3D
 var _dado: Array
 var _t_tiro := 1.5
 var _t_pulo := 1.0
+var _alto := 0.0  # morcego: altura onde ele paira
+var _x0 := 0.0
 
 
 func _ready() -> void:
@@ -48,6 +55,12 @@ func _ready() -> void:
 	_desenho = Personagens.desenho(_dado[6], _dado[7], _dado[8], 0.0)
 	_desenho.modulate = _dado[5]
 	visual.add_child(_desenho)
+	if tipo.ends_with("_rei"):  # coroinha de papel em cima do subchefe
+		var coroa := Modelos.caixa(Vector3(0.6, 0.25, 0.02), Color(0.97, 0.78, 0.12))
+		coroa.position = Vector3(0, caixa.y + 0.15, 0.05)
+		visual.add_child(coroa)
+	_alto = position.y
+	_x0 = position.x
 	if tipo == "siri_duro":
 		visual.add_child(Personagens.desenho("siri_casco", _dado[7], _dado[8], 0.01))
 	if tipo == "mandacaru_florido":
@@ -62,9 +75,12 @@ func _physics_process(delta: float) -> void:
 		return
 	t += delta
 	atordoado -= delta
-	velocity.y -= 30.0 * delta
 	var b: Borracha = main.borracha
 	var dx := b.global_position.x - global_position.x
+	if tipo == "morcego":
+		_voar(delta, b, dx)
+		return
+	velocity.y -= 30.0 * delta
 	var perto: bool = absf(dx) < _dado[3] and absf(b.global_position.y - global_position.y) < 2.5 and b.estado != "morto"
 	if atordoado > 0.0:
 		velocity.x = move_toward(velocity.x, 0.0, 12.0 * delta)
@@ -96,6 +112,30 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	_animar()
+	if atordoado <= 0.0:
+		_contato(b)
+
+
+## Morcego: paira em onda; com o Chapéu perto, dá rasante na direção dele e volta pro alto.
+func _voar(delta: float, b: Borracha, dx: float) -> void:
+	var perto: bool = absf(dx) < _dado[3] and b.estado != "morto"
+	var alvo_y := _alto + sin(t * 2.5) * 0.4
+	if atordoado > 0.0:
+		velocity = velocity.move_toward(Vector3.ZERO, 12.0 * delta)
+	elif perto:
+		dir = signf(dx) if absf(dx) > 0.1 else dir
+		alvo_y = b.global_position.y + 0.4 if fmod(t, 3.0) < 1.4 else _alto  # rasante e sobe de novo
+		velocity.x = dir * _dado[2]
+		velocity.y = (alvo_y - global_position.y) * 3.0
+	else:
+		velocity.x = dir * _dado[1]
+		velocity.y = (alvo_y - global_position.y) * 3.0
+		if is_on_wall() or absf(global_position.x - _x0) > 3.0:
+			dir = signf(_x0 - global_position.x) if absf(global_position.x - _x0) > 3.0 else -dir
+	move_and_slide()
+	position.z = 0.0
+	visual.scale.x = -1.0 if dir < 0.0 else 1.0
+	visual.scale.y = 1.0 + sin(t * 18.0) * 0.18  # bate asa
 	if atordoado <= 0.0:
 		_contato(b)
 

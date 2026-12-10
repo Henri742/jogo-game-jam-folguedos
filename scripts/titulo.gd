@@ -104,7 +104,7 @@ func _ready() -> void:
 	titulo.pivot_offset = Vector2(640, 70)
 	tela.add_child(titulo)
 	var sub := Label.new()
-	sub.text = "um sonho de folguedo alagoano"
+	sub.text = "uma noite de folguedo alagoano"
 	sub.add_theme_font_size_override("font_size", 34)
 	sub.add_theme_color_override("font_color", Color(0.07, 0.07, 0.07))
 	sub.add_theme_color_override("font_outline_color", Color(1, 0.97, 0.88))
@@ -148,11 +148,12 @@ func _process(delta: float) -> void:
 	t += delta
 	var batida := t * BPM / 60.0
 	var pulo := absf(sin(batida * PI))  # um pulinho por batida
-	chapeu.corpo.position.y = Personagens.CORPO_Y + pulo * 0.35
-	chapeu.corpo.rotation.z = sin(batida * PI * 0.5) * 0.12
+	chapeu.raiz.position.y = 0.1 + pulo * 0.6  # o boneco inteiro pula (braço e perna vão junto)
+	chapeu.raiz.rotation.z = sin(batida * PI * 0.5) * 0.08
+	chapeu.corpo.scale = Vector3(1.0 + (1.0 - pulo) * 0.08, 1.0 - (1.0 - pulo) * 0.08, 1.0)  # amassa ao pousar
 	for i in chapeu.pernas.size():
 		chapeu.pernas[i].rotation.z = sin(batida * PI + i * PI) * 0.4
-	boi.corpo.rotation.z = sin(batida * PI) * 0.1  # o Boi balança e bate a pata
+	boi.raiz.rotation.z = sin(batida * PI) * 0.06  # o Boi balança inteiro e bate a pata
 	for i in boi.pernas.size():
 		boi.pernas[i].rotation.z = maxf(0.0, sin(batida * PI + i * PI)) * 0.5
 	titulo.scale = Vector2.ONE * (1.0 + 0.03 * pulo)

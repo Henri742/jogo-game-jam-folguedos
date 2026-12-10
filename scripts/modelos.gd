@@ -125,38 +125,63 @@ static func prisma(perfil: PackedVector2Array, profundidade: float, cor: Color) 
 const FITA_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled;
-uniform vec4 c1 : source_color;
-uniform vec4 c2 : source_color;
-uniform vec4 c3 : source_color;
+uniform vec4 cor : source_color;
 uniform float fase = 0.0;
-// fita de cetim do chapéu de Guerreiro: listras no comprido, trama fina, brilho ondulado e beirada escura
+// fita de cetim de uma cor só: meio claro, beiradas sombreadas, brilho que corre e contorno fino
 void fragment() {
-	float v = UV.y;
-	float u = UV.x;
-	float f = floor(v * 5.0);
-	vec3 cor = (f == 2.0) ? c3.rgb : ((f == 1.0 || f == 3.0) ? c2.rgb : c1.rgb);
-	float trama = 0.9 + 0.1 * step(0.5, fract(u * 28.0 + v * 2.0));
-	float brilho = smoothstep(0.55, 1.0, sin(u * 5.0 - v * 2.5 + fase + TIME * 0.8));
-	cor = cor * trama + vec3(brilho * 0.22);
-	float borda = 1.0 - step(0.06, min(v, 1.0 - v));
-	ALBEDO = mix(cor, vec3(0.07), borda);
+	float v = abs(UV.y - 0.5) * 2.0;  // 0 no meio, 1 na beirada
+	vec3 c = cor.rgb * mix(1.12, 0.72, v * v);
+	float brilho = smoothstep(0.75, 1.0, sin(UV.x * 3.0 + fase + TIME * 0.9)) * (1.0 - v);
+	c += vec3(brilho * 0.25);
+	ALBEDO = mix(c, vec3(0.07), smoothstep(0.84, 0.9, v));
 }
 """
 static var _fita_shader: Shader
 
 
-## Material de fita com 3 cores (a de fora, a do meio e a do centro).
-static func mat_fita(cores: Array) -> ShaderMaterial:
+## Material de fita de cetim de uma cor.
+static func mat_fita(cor: Color) -> ShaderMaterial:
 	if not _fita_shader:
 		_fita_shader = Shader.new()
 		_fita_shader.code = FITA_SHADER
 	var m := ShaderMaterial.new()
 	m.shader = _fita_shader
-	m.set_shader_parameter("c1", cores[0])
-	m.set_shader_parameter("c2", cores[1])
-	m.set_shader_parameter("c3", cores[2])
+	m.set_shader_parameter("cor", cor)
 	m.set_shader_parameter("fase", randf() * 6.0)
 	return m
+
+
+## Fita lisa: alisa os pontos (Chaikin) e faz UMA tira contínua com emendas em ângulo (sem retângulos sobrepostos).
+static func fita_lisa(im: ImmediateMesh, pontos: PackedVector3Array, largura: float, material: Material, z := 0.0) -> void:
+	im.clear_surfaces()
+	var pts: Array[Vector2] = []
+	for p in pontos:  # tira pontos quase repetidos (tremidinho do mouse)
+		var q := Vector2(p.x, p.y)
+		if pts.is_empty() or pts[-1].distance_to(q) > 0.05:
+			pts.append(q)
+	if pontos.size() >= 2 and pts.size() < 2:
+		pts.append(Vector2(pontos[-1].x, pontos[-1].y))
+	if pts.size() < 2:
+		return
+	for _k in 2:  # Chaikin: canto vira curva
+		var n: Array[Vector2] = [pts[0]]
+		for i in pts.size() - 1:
+			n.append(pts[i].lerp(pts[i + 1], 0.25))
+			n.append(pts[i].lerp(pts[i + 1], 0.75))
+		n.append(pts[-1])
+		pts = n
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, material)
+	var u := 0.0
+	for i in pts.size():
+		var t := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		var nn := Vector2(-t.y, t.x) * largura * 0.5
+		if i > 0:
+			u += pts[i].distance_to(pts[i - 1])
+		for lado in [1.0, -1.0]:
+			im.surface_set_uv(Vector2(u, 0.0 if lado > 0.0 else 1.0))
+			var q: Vector2 = pts[i] + nn * lado
+			im.surface_add_vertex(Vector3(q.x, q.y, z))
+	im.surface_end()
 
 
 static func tiras(im: ImmediateMesh, linhas: Array, espessura: float, material: Material, z := 0.0) -> void:

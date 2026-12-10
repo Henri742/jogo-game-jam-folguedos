@@ -2,7 +2,7 @@ extends Node
 ## Autoload "Musica": trilha em camadas sincronizadas + efeitos sonoros.
 ## Os WAV vêm de tools/gen_audio.gd.
 
-enum Estado { NADA, INTRO, EXPLORAR, LUTA, MORTE, VITORIA }
+enum Estado { NADA, INTRO, EXPLORAR, LUTA, MORTE, VITORIA, CHEFE }
 
 const CAMADAS := ["base", "ritmo", "melodia", "luta_ritmo", "luta_baixo"]
 const MIX := {
@@ -15,6 +15,9 @@ var estado: int = Estado.NADA
 var sync := AudioStreamSynchronized.new()
 var musica := AudioStreamPlayer.new()
 var jingle := AudioStreamPlayer.new()
+var chefe := AudioStreamPlayer.new()  # trilha tensa da luta com o Boi (toca sozinha, por cima de tudo)
+var _mundo := 0
+const SUFIXOS := ["", "_sertao", "_rio"]  # camadas que mudam por mapa: base, melodia e baixo da luta
 var volumes: Array[float] = []
 var _efeitos: Array[AudioStreamPlayer] = []
 var _cache := {}
@@ -33,6 +36,8 @@ func _ready() -> void:
 	musica.stream = sync
 	add_child(musica)
 	add_child(jingle)
+	chefe.stream = _carregar("musica_chefe", true)
+	add_child(chefe)
 	for i in 10:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -45,6 +50,7 @@ func definir_volumes(m: float, e: float) -> void:
 	vol_efeitos = e
 	musica.volume_db = linear_to_db(maxf(m, 0.0001)) - 14.0
 	jingle.volume_db = musica.volume_db + 2.0
+	chefe.volume_db = musica.volume_db
 	for p in _efeitos:
 		p.volume_db = linear_to_db(maxf(e, 0.0001)) - 10.0
 
@@ -72,6 +78,12 @@ func tocar(novo: int) -> void:
 	if _tween:
 		_tween.kill()
 	_tween = create_tween().set_parallel()
+	if novo == Estado.CHEFE:
+		for i in volumes.size():
+			_tween.tween_method(_volume.bind(i), volumes[i], -80.0, 0.4)
+		chefe.play()
+		return
+	chefe.stop()
 	if novo == Estado.MORTE or novo == Estado.VITORIA:
 		for i in volumes.size():
 			_tween.tween_method(_volume.bind(i), volumes[i], -80.0, 0.25)
@@ -85,6 +97,20 @@ func tocar(novo: int) -> void:
 	var tempo := 0.5 if novo == Estado.LUTA else 1.5
 	for i in alvo.size():
 		_tween.tween_method(_volume.bind(i), volumes[i], float(alvo[i]), tempo)
+
+
+## Mapa novo, música nova: troca base, pífano e baixo da luta (a batida é a mesma em todos).
+func mundo(i: int) -> void:
+	if i == _mundo:
+		return
+	_mundo = i
+	var tocando := musica.playing
+	for k in [0, 2, 4]:
+		var s := _carregar("musica_" + CAMADAS[k] + SUFIXOS[i], true)
+		if s:
+			sync.set_sync_stream(k, s)
+	if tocando:
+		musica.play()
 
 
 func _volume(db: float, i: int) -> void:

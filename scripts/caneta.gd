@@ -30,7 +30,7 @@ var cursor := Vector3(4, 2, 0)
 var modelo := Node3D.new()
 var previa := MeshInstance3D.new()
 var im := ImmediateMesh.new()
-var mat_previa: Material = Modelos.mat_fita(Tema.cores_fita(1))
+var mat_previa: Material = Modelos.mat_fita(Tema.proxima_fita())
 var _controle_antes := false
 var _t_som := 0.0
 var _t_sem := 0.0
@@ -173,7 +173,7 @@ func _comecar() -> void:
 		return
 	pontos = PackedVector3Array([cursor])
 	desenhando = true
-	mat_previa = Modelos.mat_fita(Tema.cores_fita(Tema._fita + 1))  # a prévia já sai com as cores que a fita vai ter
+	mat_previa = Modelos.mat_fita(Tema.proxima_fita())  # a prévia já sai da cor que a fita vai ter
 
 
 func _continuar() -> void:
@@ -197,7 +197,7 @@ func _continuar() -> void:
 		if pontos.size() >= MAX_PONTOS:
 			terminar()
 			return
-	Modelos.tiras(im, [pontos], Traco.LARGURA_FITA, mat_previa, 0.0)
+	Modelos.fita_lisa(im, PackedVector3Array(pontos), Traco.LARGURA_FITA, mat_previa)
 
 
 func terminar() -> void:
@@ -376,7 +376,7 @@ func _passar_a_limpo(delta: float) -> void:
 			break
 		parcial.append(rascunho[i])
 		andado += l
-	Modelos.tiras(im, [parcial], Traco.LARGURA_FITA, mat_previa, 0.0)
+	Modelos.fita_lisa(im, PackedVector3Array(parcial), Traco.LARGURA_FITA, mat_previa)
 	if _t_som <= 0.0:
 		Musica.sfx("traco", 0.2)
 		_t_som = 0.07

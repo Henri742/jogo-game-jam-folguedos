@@ -4,7 +4,7 @@ extends RigidBody3D
 
 const ESPESSURA := 0.12
 const PROFUNDIDADE := 0.3
-const LARGURA_FITA := 0.2  # o desenho da fita é mais largo que a colisão, pra listras e trama aparecerem
+const LARGURA_FITA := 0.2  # o desenho da fita é um pouco mais largo que a colisão
 
 var comprimento := 0.0
 var tinta := 0.0  # quanto a fita recupera ao puxar ele de volta
@@ -44,8 +44,7 @@ func montar(pontos: PackedVector3Array) -> void:
 	position = centro
 	for p in pontos:
 		_locais.append(p - centro)
-	Tema.fita()  # cada fita sai com outra combinação de cores
-	var m := Modelos.mat_fita(Tema.cores_fita(Tema._fita))
+	var m := Modelos.mat_fita(Tema.fita())  # cada fita sai de outra cor
 	comprimento = 0.0
 	for i in range(pontos.size() - 1):
 		var a := pontos[i] - centro
@@ -62,12 +61,11 @@ func montar(pontos: PackedVector3Array) -> void:
 		cs.position = meio
 		cs.rotation.z = ang
 		add_child(cs)
-	# o desenho: uma tira de fita chapada, com um contorno preto atrás (xilogravura)
-	for camada in [[LARGURA_FITA + 0.05, Modelos.mat_linha(Color(0.07, 0.07, 0.07)), -0.02], [LARGURA_FITA, m, 0.0]]:
-		var im := ImmediateMesh.new()
-		Modelos.tiras(im, [_locais], camada[0], camada[1], camada[2])
-		var mi := MeshInstance3D.new()
-		mi.mesh = im
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
+	# o desenho: uma fita só, lisa (o contorno escuro vem do próprio shader)
+	var im := ImmediateMesh.new()
+	Modelos.fita_lisa(im, _locais, LARGURA_FITA, m)
+	var mi := MeshInstance3D.new()
+	mi.mesh = im
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 	mass = maxf(0.3, comprimento * 0.6)

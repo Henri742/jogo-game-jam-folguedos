@@ -1,5 +1,5 @@
 extends Node3D
-## Monta o sonho da Ruthe (Lagoa e Litoral de Maceió, depois Sertão e Cânion do São Francisco) e cuida
+## Monta a fase (Lagoa Mundaú, Sertão do São Francisco e Velho Chico em Penedo) e cuida
 ## do fluxo: dicas das Pastorinhas, coletáveis e habilidades, checkpoints (guardam o estado da fase),
 ## morte, o fuá do Boi e o fim.
 
@@ -45,52 +45,76 @@ const ZONAS_DICA := [
 	[60.0, 64.0, "dica_atacar", "atacar", Vector3(63.0, 5.8, 0), "flor", Color(0.85, 0.6, 0.05)],
 ]
 var _zonas_feitas := {}  # placa de tutorial que o Chapéu já passou não volta mais
-const CHECKPOINTS := [Vector3(1.5, 0.05, 0), Vector3(27, 2.45, 0), Vector3(43, 2.45, 0), Vector3(61, 2.45, 0), Vector3(74, 2.45, 0),
-	Vector3(97, 2.45, 0), Vector3(121.5, 2.45, 0), Vector3(164, 2.45, 0)]
+# Fase única, 3 mapas longos: Lagoa (-24..150, subchefe Siri-Rei), Sertão (150..285, subchefe Calango-Rei)
+# e Velho Chico (285..410, jangadas, morcegos e a arena do Boi no fim).
+const CHECKPOINTS := [Vector3(1.5, 0.05, 0), Vector3(27, 2.45, 0), Vector3(43, 2.45, 0), Vector3(61, 2.45, 0),
+	Vector3(100, 2.45, 0), Vector3(124, 2.45, 0), Vector3(151, 2.45, 0), Vector3(164, 2.45, 0), Vector3(187, 2.45, 0),
+	Vector3(211.5, 2.45, 0), Vector3(254, 2.45, 0), Vector3(287, 2.45, 0), Vector3(336.8, 2.45, 0), Vector3(357, 2.45, 0),
+	Vector3(380, 2.45, 0)]
 const TACHINHAS := [Vector3(56, 2.3, 0)]
-# [posição, tipo]: siris na Lagoa; calango e mandacaru no Sertão
+# [posição, tipo]: siris na Lagoa; calango e mandacaru no Sertão; morcegos no Velho Chico; os "_rei" são subchefes
 const INIMIGOS := [[Vector3(21, 0.05, 0), "siri"], [Vector3(46, 2.45, 0), "siri_duro"],
-	[Vector3(65, 2.45, 0), "calango"], [Vector3(69.5, 2.45, 0), "mandacaru"],
-	# depois do buração: o caminho até a arena do Boi
-	[Vector3(128, 2.45, 0), "calango"], [Vector3(141.5, 3.65, 0), "mandacaru_florido"],
-	[Vector3(147.5, 2.45, 0), "calango_vermelho"], [Vector3(160.5, 2.45, 0), "mandacaru"]]
-const GATILHO_APONTADOR := 79.4
+	[Vector3(75, 2.45, 0), "siri"], [Vector3(80, 3.65, 0), "siri_duro"], [Vector3(88, 2.45, 0), "siri"],
+	[Vector3(104, 2.45, 0), "siri"], [Vector3(117, 2.45, 0), "siri_duro"], [Vector3(139, 2.45, 0), "siri_rei"],
+	[Vector3(155, 2.45, 0), "calango"], [Vector3(159.5, 2.45, 0), "mandacaru"],
+	[Vector3(218, 2.45, 0), "calango"], [Vector3(231.5, 3.65, 0), "mandacaru_florido"],
+	[Vector3(237.5, 2.45, 0), "calango_vermelho"], [Vector3(250.5, 2.45, 0), "mandacaru"],
+	[Vector3(272, 2.45, 0), "calango_rei"],
+	[Vector3(307, 5.0, 0), "morcego"], [Vector3(342.5, 5.0, 0), "morcego"], [Vector3(346, 5.5, 0), "morcego"],
+	[Vector3(365, 2.45, 0), "calango_vermelho"], [Vector3(368, 5.0, 0), "morcego"], [Vector3(371, 2.45, 0), "siri_duro"]]
+## Subchefes: [x da entrada, x da saída, chave do nome]. Porteira na saída desde o começo; a da entrada fecha
+## quando o Chapéu entra; as duas abrem quando o bicho grande cai (e ele deixa uma medalha).
+const SUBCHEFES := [[128.0, 146.0, "subchefe_lagoa"], [260.0, 282.0, "subchefe_sertao"]]
+const GATILHO_APONTADOR := 169.4
 # onde o Boi dá cabeçada no chão e acorda um bicho (já as variações mais fortes)
-const ALVOS_APONTADOR := [[Vector3(82, 2.45, 0), "calango_vermelho"], [Vector3(86, 2.45, 0), "calango"],
-	[Vector3(90.5, 2.45, 0), "mandacaru_florido"]]
-const X_GRADE := 95.0
+const ALVOS_APONTADOR := [[Vector3(172, 2.45, 0), "calango_vermelho"], [Vector3(176, 2.45, 0), "calango"],
+	[Vector3(180.5, 2.45, 0), "mandacaru_florido"]]
+const X_GRADE := 185.0
 # arena da batalha final com o Boi: a porteira fecha atrás do Chapéu quando ele entra
-const ARENA := [170.0, 192.0]
-const X_FIM := 192.0
+const ARENA := [385.0, 407.0]
+const X_FIM := 407.0
 # o buraco gigante (maior que a tela): só dá pra atravessar com o Rascunho
-const VAO := [102.0, 120.0]
+const VAO := [192.0, 210.0]
+# rio largo do Velho Chico: só passa de jangada (vai e volta) — [x0, x1 do buraco]
+const RIOS := [[292.0, 302.0], [322.0, 332.0], [345.0, 355.0]]
 # estrelinhas: no caminho, em cima dos buracos (precisa de ponte) e umas difíceis (pulo duplo)
 const ESTRELAS := [
 	Vector3(3, 0.8, 0), Vector3(6.5, 0.8, 0), Vector3(9.5, 1.6, 0), Vector3(15.25, 1.8, 0), Vector3(18, 0.8, 0),
 	Vector3(20.5, 1.6, 0), Vector3(25.5, 3.2, 0), Vector3(30.8, 4.4, 0), Vector3(31.8, 5.9, 0), Vector3(36, 3.4, 0),
 	Vector3(37.5, 3.8, 0), Vector3(39, 3.4, 0), Vector3(44.5, 3.2, 0), Vector3(47, 3.2, 0), Vector3(49.5, 4.0, 0),
-	Vector3(56, 4.0, 0), Vector3(58, 3.4, 0), Vector3(62, 3.2, 0), Vector3(66.5, 3.6, 0), Vector3(71, 3.2, 0),
-	Vector3(73, 3.4, 0), Vector3(79, 4.2, 0), Vector3(84, 3.2, 0), Vector3(88, 4.4, 0), Vector3(92, 3.2, 0),
-	Vector3(96, 3.4, 0), Vector3(106, 4.2, 0), Vector3(111, 4.6, 0), Vector3(116, 4.2, 0), Vector3(122, 3.2, 0),
-	Vector3(124, 3.2, 0), Vector3(126, 3.2, 0), Vector3(130.5, 4.2, 0), Vector3(140, 5.2, 0), Vector3(146, 3.4, 0),
-	Vector3(154, 4.4, 0), Vector3(160, 3.4, 0), Vector3(166, 3.4, 0),
+	Vector3(56, 4.0, 0), Vector3(58, 3.4, 0),
+	# Lagoa, segunda metade
+	Vector3(63, 3.2, 0), Vector3(67.5, 3.4, 0), Vector3(72, 3.2, 0), Vector3(74.8, 4.6, 0), Vector3(79, 4.4, 0),
+	Vector3(83, 4.4, 0), Vector3(86, 3.2, 0), Vector3(95.5, 4.6, 0), Vector3(102, 3.2, 0), Vector3(106, 3.2, 0),
+	Vector3(111, 5.6, 0), Vector3(115, 3.2, 0), Vector3(121.2, 3.8, 0), Vector3(126, 3.2, 0),
+	# Sertão
+	Vector3(152, 3.2, 0), Vector3(156.5, 3.6, 0), Vector3(161, 3.2, 0),
+	Vector3(163, 3.4, 0), Vector3(169, 4.2, 0), Vector3(174, 3.2, 0), Vector3(178, 4.4, 0), Vector3(182, 3.2, 0),
+	Vector3(186, 3.4, 0), Vector3(196, 4.2, 0), Vector3(201, 4.6, 0), Vector3(206, 4.2, 0), Vector3(212, 3.2, 0),
+	Vector3(214, 3.2, 0), Vector3(216, 3.2, 0), Vector3(220.5, 4.2, 0), Vector3(230, 5.2, 0), Vector3(236, 3.4, 0),
+	Vector3(244, 4.4, 0), Vector3(250, 3.4, 0), Vector3(256, 3.4, 0),
+	# Velho Chico
+	Vector3(290, 3.2, 0), Vector3(297, 4.4, 0), Vector3(305, 3.2, 0), Vector3(310, 3.4, 0), Vector3(318, 5.6, 0),
+	Vector3(327, 5.2, 0), Vector3(336, 3.2, 0), Vector3(342, 3.2, 0), Vector3(350, 4.4, 0), Vector3(358, 3.2, 0),
+	Vector3(363, 3.4, 0), Vector3(370, 3.2, 0), Vector3(376.5, 4.0, 0), Vector3(380, 3.2, 0),
 ]
-# carretel: só se compra na casinha, 1 medalha cada; medalha só sai dos quebra-cabeças escondidos (SEGREDOS)
-const TINTA_POR_CARRETEL := 50.0  # Caneta.TINTA_TETO = TINTA_MAX + Loja.CARRETEIS * isto
+# carretel: só se compra na casinha, 1 medalha cada; medalha sai dos quebra-cabeças escondidos (SEGREDOS) e dos subchefes
+const TINTA_POR_CARRETEL := 20.0  # Caneta.TINTA_TETO = TINTA_MAX + Loja.CARRETEIS * isto
 ## Lugares secretos lá no alto (fora da tela; umas fitinhas penduradas entregam): [x0, x1, topo, cores do estandarte]
-const SEGREDOS := [[43.6, 48.4, 8.6, [0, 1, 0, 1]], [159.6, 165.4, 9.0, [2, 3, 0, 1, 2]]]
+const SEGREDOS := [[43.6, 48.4, 8.6, [0, 1, 0, 1]], [249.6, 255.4, 9.0, [2, 3, 0, 1, 2]], [338.6, 343.4, 8.6, [3, 1, 2, 0]]]
 ## Casinhas da Mestra (lojinha de roupa, cordel e carretel), em canto sem bicho; ↑ na porta entra.
-const CASAS := [Vector3(29.6, 2.4, 0), Vector3(76.5, 2.4, 0)]
+const CASAS := [Vector3(29.6, 2.4, 0), Vector3(166.5, 2.4, 0), Vector3(333.4, 2.4, 0)]
 # tubinhos de tinta perto de onde precisa desenhar: nunca fica sem tinta pra seguir
-const TUBOS := [Vector3(33, 3.1, 0), Vector3(50.8, 3.1, 0), Vector3(100.2, 3.1, 0), Vector3(149.5, 3.1, 0)]
+const TUBOS := [Vector3(33, 3.1, 0), Vector3(50.8, 3.1, 0), Vector3(90.5, 3.1, 0), Vector3(190.2, 3.1, 0),
+	Vector3(239.5, 3.1, 0), Vector3(290.5, 3.1, 0), Vector3(373, 3.1, 0)]
 # habilidades que ficam pra sempre (nem a morte tira)
-const HABILIDADES := [["rascunho", Vector3(98.6, 3.1, 0)]]
+const HABILIDADES := [["rascunho", Vector3(188.6, 3.1, 0)]]
 # molas: pulo duplo só por um tempo, nos trechos com estrelinha alta; a mola volta pro lugar
-const MOLAS := [Vector3(28.6, 3.1, 0), Vector3(86.0, 3.1, 0)]
+const MOLAS := [Vector3(28.6, 3.1, 0), Vector3(176.0, 3.1, 0), Vector3(313.5, 3.7, 0)]
 const MOLA_DURACAO := 12.0
 # saiu do mapa (escada de rascunho por cima das paredes): a fita pega e põe no chão
 const TETO := 14.0
-const PAREDES := [-24.0, 195.0]
+const PAREDES := [-24.0, 410.0]
 
 var camera := Camera3D.new()
 var borracha: Borracha
@@ -116,6 +140,9 @@ var apontador_estado := 0  # 0 = não veio, 1 = atacando, 2 = foi embora
 var chefe_estado := 0  # batalha final: 0 = não começou, 1 = lutando, 2 = Boi amansado
 var _chefe: Apontador
 var _portao_arena: StaticBody3D
+var _sub_entrada: Array = []
+var _sub_saida: Array = []
+var _sub_estado: Array = []
 var _mundo_visto := -1
 var _apontador: Apontador
 var _salvo := {}  # estado da fase no último checkpoint (ver _salvar)
@@ -127,6 +154,8 @@ var folha: MeshInstance3D  # fundo de papel preso à câmera
 var bandeirolas: Sprite3D
 var _tremor := 0.0
 var _cena_x := NAN
+var _cena_y := 3.6
+var _cena_tam := 8.5  # zoom da câmera na cena (menor = mais perto)
 var _festa: Array[Dictionary] = []  # barracas, fogueira e bandeirolas que o Boi derruba
 var _fundos: Array[Node3D] = []  # coisas de longe de cada mundo (presas à câmera)
 
@@ -210,12 +239,32 @@ func _montar_fase() -> void:
 	_bloco(16.5, 24, 0)
 	_bloco(24, 34, 2.4)
 	_bloco(41, 52, 2.4)
-	_bloco(60, VAO[0], 2.4)
-	_bloco(VAO[1], 134, 2.4)
-	_bloco(137, 144, 3.6)  # buraquinho de pulo e um degrau
-	_bloco(144, 151, 2.4)
-	_bloco(157, ARENA[1], 2.4)  # 151-157: buraco de ponte de fita; depois, a arena
+	# Lagoa, segunda metade: palafitas, um degrau, buraco de ponte e a arena do Siri-Rei
+	_bloco(60, 73, 2.4)
+	_bloco(75.5, 84, 3.6)
+	_bloco(84, 92, 2.4)
+	_bloco(99, 108, 2.4)  # 92-99: ponte de fita
+	_bloco(108, 114, 4.8)
+	_bloco(114, 120, 2.4)
+	_bloco(122.5, VAO[0], 2.4)  # arena do Siri-Rei, depois o Sertão
+	_bloco(VAO[1], 224, 2.4)
+	_bloco(227, 234, 3.6)  # buraquinho de pulo e um degrau
+	_bloco(234, 241, 2.4)
+	_bloco(247, RIOS[0][0], 2.4)  # 241-247: buraco de ponte de fita; arena do Calango-Rei; começa o Velho Chico
+	# Velho Chico: rios largos com jangada, barranco alto
+	_bloco(RIOS[0][1], 312, 2.4)
+	_bloco(312, 316, 3.6)
+	_bloco(316, RIOS[1][0], 4.8)
+	_bloco(RIOS[1][1], RIOS[2][0], 2.4)
+	_bloco(RIOS[2][1], 375, 2.4)
+	_bloco(377.5, ARENA[1], 2.4)
 	_bloco(ARENA[1], ARENA[1] + 3.0, 12)
+	for r in RIOS:
+		_jangada(r[0], r[1])
+	for i in SUBCHEFES.size():
+		_sub_saida.append(_portao(SUBCHEFES[i][1]))
+		_sub_entrada.append(null)
+		_sub_estado.append(0)
 	for p in TACHINHAS:
 		_tachinha(p)
 	for p in CHECKPOINTS:
@@ -406,13 +455,13 @@ func _cenario() -> void:
 					var jg := Personagens.desenho("jangada", 0.011 - j * 0.003, Vector2(80, 144), 0.0)
 					jg.position = Vector3(x + j * 6.0, -1.5 + j * 0.4, -j * 0.1)
 					f.add_child(jg)
-			else:
+			elif i == 1:
 				var pd := Personagens.desenho("pedra", 0.028, Vector2(100, 198), 0.0)
 				pd.position = Vector3(x, -4.3, 0)
 				pd.modulate = Color(0.95, 0.75, 0.6)
 				f.add_child(pd)
 		var sol := Personagens.desenho("sol", 0.012 if i == 0 else 0.016, Vector2(75, 75), 0.1)
-		sol.position = Vector3(5.0, 2.6, 0)
+		sol.position = Vector3(5.0, 0.6 if i == 2 else 2.6, 0)  # no Velho Chico o sol já vai se pondo
 		f.add_child(sol)
 
 
@@ -569,8 +618,8 @@ func criar_rabisco(p: Vector3, tipo := "") -> void:
 	var r := Rabisco.new()
 	r.main = self
 	r.tipo = tipo if tipo != "" else ("siri" if Tema.mundo(p.x) == 0 else "calango")
+	r.position = p  # antes de entrar na árvore: o _ready guarda onde ele nasceu
 	add_child(r)
-	r.global_position = p
 
 
 func criar_traco(pontos: PackedVector3Array, custo := Caneta.CUSTO) -> void:
@@ -656,8 +705,9 @@ func _process(delta: float) -> void:
 		_chamar_apontador()
 	if apontador_estado == 1 and not is_instance_valid(_apontador):
 		apontador_estado = 2
-	if apontador_estado == 2 and is_instance_valid(grade) and _rabiscos_vivos() == 0:
+	if apontador_estado == 2 and is_instance_valid(grade) and _vivos_entre(GATILHO_APONTADOR - 4.0, X_GRADE) == 0:
 		_abrir_grade()
+	_subchefes(x)
 	if chefe_estado == 0 and x >= ARENA[0] + 2.0:
 		_comecar_batalha()
 	if _mundo_visto != Tema.mundo(x):
@@ -670,7 +720,10 @@ func _process(delta: float) -> void:
 		for r in get_tree().get_nodes_in_group("rabisco"):
 			if r.vivo and absf(r.global_position.x - x) < 12.0:
 				perto = true
-		Musica.tocar(Musica.Estado.LUTA if perto else Musica.Estado.EXPLORAR)
+		if chefe_estado == 1:
+			Musica.tocar(Musica.Estado.CHEFE)
+		else:
+			Musica.tocar(Musica.Estado.LUTA if perto else Musica.Estado.EXPLORAR)
 
 
 func _camera(delta_jogo: float) -> void:
@@ -679,18 +732,19 @@ func _camera(delta_jogo: float) -> void:
 	var alvo := Vector3(b.global_position.x + b.dir * 1.5, maxf(b.global_position.y + 1.6, 3.0), 20.0)
 	# no rascunho a câmera se afasta e olha pra frente, pra ver o outro lado do buraco
 	var rasc: bool = caneta != null and caneta.rascunhando
-	camera.size = lerpf(camera.size, 20.0 if rasc else 8.5, minf(1.0, 5.0 * delta))
+	var tam := _cena_tam if not is_nan(_cena_x) else (20.0 if rasc else 8.5)
+	camera.size = lerpf(camera.size, tam, minf(1.0, 3.0 * delta))
 	folha.scale = Vector3.ONE * camera.size / 8.5
 	if rasc:
 		alvo += Vector3(b.dir * 8.0, 2.5, 0)
 	if not is_nan(_cena_x):  # cena da abertura: a câmera segue o fuá
-		alvo = Vector3(_cena_x, 3.6, 20.0)
+		alvo = Vector3(_cena_x, _cena_y, 20.0)
 	var w: Array = Tema.MUNDOS[Tema.mundo(b.global_position.x)]
 	var sm := folha.material_override as ShaderMaterial
 	var k := minf(1.0, 2.0 * delta)
 	sm.set_shader_parameter("papel", (sm.get_shader_parameter("papel") as Color).lerp(w[2], k))
 	sm.set_shader_parameter("pauta", (sm.get_shader_parameter("pauta") as Color).lerp(w[3], k))
-	sm.set_shader_parameter("ondas", lerpf(sm.get_shader_parameter("ondas"), 1.0 if w[1] == "mundo_lagoa" else 0.0, k))
+	sm.set_shader_parameter("ondas", lerpf(sm.get_shader_parameter("ondas"), 0.0 if w[1] == "mundo_sertao" else 1.0, k))
 	for i in _fundos.size():  # o fundo de longe anda devagar (parallax) e troca com o mundo
 		_fundos[i].visible = Tema.MUNDOS[i] == w
 		_fundos[i].position.x = -fposmod(camera.global_position.x * 0.35, 24.0)
@@ -711,6 +765,70 @@ func pisao() -> void:
 
 func pode_desenhar() -> bool:
 	return em_jogo and not fim and borracha.estado != "morto" and not get_tree().paused and not loja.aberta
+
+
+func _vivos_entre(x0: float, x1: float) -> int:
+	var n := 0
+	for r in get_tree().get_nodes_in_group("rabisco"):
+		if r.vivo and r.global_position.x > x0 and r.global_position.x < x1:
+			n += 1
+	return n
+
+
+## Arena de subchefe: fecha a porteira de trás quando entra; abre as duas quando o bicho grande cai.
+func _subchefes(x: float) -> void:
+	for i in SUBCHEFES.size():
+		var sc: Array = SUBCHEFES[i]
+		if _sub_estado[i] == 0 and x >= sc[0] + 1.5 and x < sc[1]:
+			_sub_estado[i] = 1
+			_sub_entrada[i] = _portao(sc[0])
+			_tremor = 0.4
+			Musica.sfx("pouso", 0.0)
+			Musica.sfx("mugido_curto", 0.0)
+			hud.centro = Tema.TEXTOS[sc[2]]
+			hud.centro_sub = Tema.TEXTOS[sc[2] + "_sub"]
+			get_tree().create_timer(2.5).timeout.connect(func():
+				if hud.centro == Tema.TEXTOS[sc[2]]:
+					hud.centro = ""
+					hud.centro_sub = "")
+		elif _sub_estado[i] == 1 and _vivos_entre(sc[0], sc[1]) == 0:
+			_sub_estado[i] = 2
+			for porta in [_sub_entrada[i], _sub_saida[i]]:
+				if is_instance_valid(porta):
+					porta.collision_layer = 0
+					var tw := create_tween()
+					tw.tween_property(porta, "scale", Vector3(1.0, 0.01, 1.0), 0.5)
+					tw.tween_callback(porta.queue_free)
+			Musica.sfx("poof")
+			_coletavel("medalha", Vector3(sc[1] - 3.0, 4.0, 0))
+			hud.dica_temporaria("dica_subchefe", "", 4.0)
+			_salvar()  # morrer depois daqui não ressuscita o bicho grande
+
+
+## Jangada do Velho Chico: vai e volta por cima do rio; o Chapéu anda nela.
+func _jangada(x0: float, x1: float) -> void:
+	var j := AnimatableBody3D.new()
+	j.collision_layer = 1
+	j.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(2.6, 0.3, 1.0)
+	cs.shape = bs
+	cs.position.y = -0.15
+	j.add_child(cs)
+	var barco := Personagens.desenho("jangada", 0.0176, Vector2(80, 124), 0.0)  # o casco é o chão da jangada
+	barco.position.z = -0.1
+	j.add_child(barco)
+	var a := Vector3(x0 + 1.4, 2.4, 0)
+	var b := Vector3(x1 - 1.4, 2.4, 0)
+	j.position = a  # antes de entrar na árvore: o corpo nasce já no lugar
+	add_child(j)
+	var tw := create_tween().set_loops().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	var tempo := (x1 - x0) / 2.2
+	tw.tween_property(j, "position", b, tempo).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_interval(0.6)
+	tw.tween_property(j, "position", a, tempo).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_interval(0.6)
 
 
 func _rabiscos_vivos() -> int:
@@ -773,7 +891,7 @@ func _chamar_apontador() -> void:
 	_apontador = Apontador.new()
 	_apontador.main = self
 	add_child(_apontador)
-	_apontador.global_position = Vector3(83.5, 2.45, 0)  # dentro da tela, com a fala aparecendo
+	_apontador.global_position = Vector3(173.5, 2.45, 0)  # dentro da tela, com a fala aparecendo
 	Musica.tocar(Musica.Estado.LUTA)
 	_apontador.atacar(ALVOS_APONTADOR)
 
@@ -806,6 +924,11 @@ func _restaurar() -> void:
 	apontador_estado = _salvo.apontador
 	if _salvo.grade and not is_instance_valid(grade):
 		_grade()
+	for i in _sub_estado.size():  # morreu na arena do subchefe: a porteira de trás abre de novo
+		if _sub_estado[i] == 1:
+			_sub_estado[i] = 0
+			if is_instance_valid(_sub_entrada[i]):
+				_sub_entrada[i].queue_free()
 	if chefe_estado == 1:  # morreu na batalha: tudo volta pro começo dela
 		chefe_estado = 0
 		_chefe.queue_free()
@@ -928,12 +1051,35 @@ func _comecar_batalha() -> void:
 	_portao_arena = _portao(ARENA[0])
 	_tremor = 0.4
 	Musica.sfx("pouso", 0.0)
-	Musica.tocar(Musica.Estado.LUTA)
+	Musica.tocar(Musica.Estado.CHEFE)
 	_chefe = Apontador.new()
 	_chefe.main = self
 	add_child(_chefe)
 	_chefe.vencido.connect(_boi_vencido)
-	_chefe.batalha(ARENA[0], ARENA[1], 2.45)
+	_chefe.global_position = Vector3(ARENA[1] - 1.6, 2.45, 0.3)
+	# cena: a câmera chega bem perto do Boi e ele fala antes da briga (qualquer tecla pula a fala)
+	var b := borracha
+	b.controlavel = false
+	b.velocity = Vector3.ZERO
+	hud.definir_dica("", "")
+	_cena_x = ARENA[1] - 1.9
+	_cena_y = 2.7  # o Boi fica no alto da tela; o balão da fala embaixo
+	_cena_tam = 3.6
+	for k in (["boi_cena_1", "boi_cena_2", "boi_cena_3"] if get_tree().current_scene == self else []):  # nos testes pula a cena
+		if not is_instance_valid(_chefe) or chefe_estado != 1:
+			break
+		_chefe.falar(Tema.TEXTOS[k], 3.2)
+		_tremor = 0.25
+		await _cena_espera(3.2)
+		await get_tree().process_frame  # a mesma tecla não pula duas falas de uma vez
+	hud.boi_fala = ""
+	_cena_tam = 8.5
+	_cena_y = 3.6
+	_cena_x = NAN
+	if is_instance_valid(b) and b.estado != "morto":
+		b.controlavel = true
+	if is_instance_valid(_chefe) and chefe_estado == 1:
+		_chefe.batalha(ARENA[0], ARENA[1], 2.45)
 
 
 func _boi_vencido() -> void:
@@ -947,6 +1093,7 @@ func _boi_vencido() -> void:
 ## Cartão de fase quando entra num mundo novo (FASE 1 Lagoa, FASE 2 Sertão).
 func _anunciar_mundo(i: int) -> void:
 	_mundo_visto = i
+	Musica.mundo(i)
 	hud.centro = Tema.TEXTOS["fase_%d" % (i + 1)]
 	hud.centro_sub = Tema.TEXTOS[Tema.MUNDOS[i][1]]
 	if i > 0:
@@ -964,7 +1111,7 @@ func _terminar(boi: Apontador = null) -> void:
 	borracha.mover_auto = 0.0
 	hud.definir_dica("", "")
 	Musica.tocar(Musica.Estado.VITORIA)
-	# o Boi bravo volta manso e vira amigo: pede desculpa e brincam juntos no fim do sonho
+	# o Boi bravo volta manso e vira amigo: pede desculpa e brincam juntos no fim da fase
 	if boi == null:
 		boi = Apontador.new()
 		boi.main = self
@@ -1025,6 +1172,9 @@ func _fua_do_boi() -> void:
 	_cena_x = NAN
 	borracha.controlavel = true
 	hud.dica_temporaria("inicio_fua", "", 5.5)
+	await get_tree().create_timer(5.7).timeout
+	if not fim:  # a Pastorinha já avisa das medalhas: são raras e ficam escondidas
+		hud.dica_temporaria("dica_medalhas_inicio", "", 9.0)
 
 
 func _cena_espera(s: float) -> void:

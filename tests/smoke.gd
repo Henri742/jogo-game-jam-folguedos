@@ -30,7 +30,7 @@ func _ready() -> void:
 	checar(main.em_jogo and b.controlavel, "o jogo começa direto (a abertura é só o vídeo)")
 	checar(main.coletaveis.size() == main.ESTRELAS.size() + main.TUBOS.size() + main.HABILIDADES.size() + main.MOLAS.size(), "coletáveis na fase")
 	checar(is_equal_approx(Caneta.TINTA_MAX + Loja.CARRETEIS * main.TINTA_POR_CARRETEL, Caneta.TINTA_TETO), "todos os carretéis enchem a carga inteira da fita")
-	checar(main.SEGREDOS.size() == Loja.CARRETEIS, "uma medalha escondida por carretel")
+	checar(main.SEGREDOS.size() + main.SUBCHEFES.size() == Loja.CARRETEIS, "uma medalha (segredo ou subchefe) por carretel")
 
 	var raio := PhysicsRayQueryParameters3D.create(Vector3(main.X_GRADE - 2, main.TETO - 0.5, 0), Vector3(main.X_GRADE + 2, main.TETO - 0.5, 0), 1)
 	checar(main.get_world_3d().direct_space_state.intersect_ray(raio).get("collider") == main.grade, "grade do Apontador vai até o teto (escada não passa)")
@@ -131,7 +131,7 @@ func _ready() -> void:
 	b.velocity = Vector3.ZERO
 	b.dir = 1
 	await espera(0.3)
-	main.criar_rabisco(Vector3(70.9, 2.45, 0))
+	main.criar_rabisco(Vector3(70.9, 2.45, 0), "calango")
 	await espera(0.05)
 	var alvo: Rabisco = get_tree().get_nodes_in_group("rabisco")[-1]
 	for i in 3:
@@ -318,6 +318,26 @@ func _ready() -> void:
 	checar(main._rabiscos_vivos() == 1, "inimigo apagado depois do checkpoint volta")
 	checar(main.estrelas == salvas and depois[0].ativo and depois[1].ativo, "estrelinhas pegas depois do checkpoint voltam pro lugar")
 	checar(main.habilidades.has("rascunho") and main.mola == 0.0, "rascunho continua depois de morrer; a mola não")
+
+	# subchefe da Lagoa: a porteira de trás fecha, o Siri-Rei cai, as duas abrem e sai uma medalha
+	b.invul = 999.0
+	b.velocity = Vector3.ZERO
+	main.criar_rabisco(Vector3(139, 2.45, 0), "siri_rei")  # os testes de antes já tiraram os bichos da fase
+	b.global_position = Vector3(main.SUBCHEFES[0][0] + 2.5, 2.6, 0)
+	await espera(0.5)
+	checar(main._sub_estado[0] == 1 and is_instance_valid(main._sub_entrada[0]), "entrar na arena do subchefe fecha a porteira")
+	var medalhas_antes: int = main.medalhas
+	for r in get_tree().get_nodes_in_group("rabisco"):
+		if r.tipo == "siri_rei":
+			r.apagar()
+	await espera(0.7)
+	checar(main._sub_estado[0] == 2 and not is_instance_valid(main._sub_saida[0]), "Siri-Rei vencido abre a porteira da saída")
+	var med := false
+	for cm in main.coletaveis:
+		if cm.tipo == "medalha" and cm.ativo:
+			main.pegar(cm)
+			med = true
+	checar(med and main.medalhas == medalhas_antes + 1, "subchefe deixa uma medalha")
 
 	# batalha final com o Boi
 	b.invul = 999.0

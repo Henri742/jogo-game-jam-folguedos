@@ -1,5 +1,5 @@
 class_name Tema
-## Tema: folguedos alagoanos, no sonho da Ruthe, em xilogravura de cordel. Cores e textos ficam aqui.
+## Tema: folguedos alagoanos numa noite de festa, em xilogravura de cordel. Cores e textos ficam aqui.
 
 const PAPEL := Color(0.96, 0.9, 0.75)
 const TINTA := Color(0.08, 0.22, 0.85)
@@ -11,10 +11,11 @@ const CORTE := Color(0.96, 0.9, 0.75)    # cortes brancos (da goiva) no chão
 const CONTORNO := Color(0.08, 0.08, 0.1)
 const DOODLE := Color(0.95, 0.5, 0.1)     # guia (laranja de marca-texto)
 const FOFOCA := Color(0.9, 0.25, 0.65)    # guia fofoqueiro (rosa)
-## Os 2 mundos do sonho: [x onde começa, chave do nome, cor do céu, cor de baixo (mar ou pedra)]
+## Os 3 mapas da fase: [x onde começa, chave do nome, cor do céu, cor de baixo (mar ou pedra)]
 const MUNDOS := [
 	[-99.0, "mundo_lagoa", Color(0.78, 0.92, 0.96), Color(0.16, 0.62, 0.66)],
-	[52.0, "mundo_sertao", Color(0.99, 0.86, 0.55), Color(0.8, 0.45, 0.25)],
+	[150.0, "mundo_sertao", Color(0.99, 0.86, 0.55), Color(0.8, 0.45, 0.25)],
+	[285.0, "mundo_rio", Color(0.98, 0.7, 0.55), Color(0.2, 0.45, 0.58)],
 ]
 
 
@@ -32,12 +33,6 @@ const FITAS: Array[Color] = [Color(0.91, 0.15, 0.17), Color(0.11, 0.44, 0.85), C
 static var _fita := 0
 
 
-## As 3 cores de uma fita listrada começando em FITAS[i].
-static func cores_fita(i: int) -> Array:
-	return [FITAS[i % FITAS.size()], FITAS[(i + 2) % FITAS.size()], FITAS[(i + 4) % FITAS.size()]]
-
-
-## A cor que a próxima fita vai ter (sem gastar a vez).
 static func proxima_fita() -> Color:
 	return FITAS[(_fita + 1) % FITAS.size()]
 
@@ -71,6 +66,7 @@ const TEXTOS := {
 	"carretel_comprou": "Eita, que carretel bonito! Agora cabe mais fita!",
 	"carretel_acabou": "Acabou o carretel da banca, meu filho!",
 	"cordao_placa": "Arruma o cordão como no estandarte!",
+	"dica_medalhas_inicio": "Ói, Chapéu: o Boi espalhou as medalhas de ouro da festa! Quando vir fitinha pendurada lá no alto, estica uma escada de fita e sobe. Os bichos grandes também guardam uma!",
 	"dica_medalha": "Uma medalha! Leva na casinha da Mestra que ela troca por um carretel de fita.",
 	"loja_ola": "Entra, Chapéu! Tem roupa de folguedo, cordel novinho e carretel de fita!",
 	"loja_obrigado": "Ficou arretado de bonito! Volte sempre!",
@@ -99,25 +95,35 @@ const TEXTOS := {
 	"dica_estrela_tinta": "Carretel! Pega mais um e cabe mais fita no chapéu.",
 	"dica_mais_tinta": "Carretel novo: cabe mais fita no chapéu! Massa demais!",
 	"cartaz_tinta": "Carretéis de FITA!",
-	"cartaz_tinta_1": "Tem 8 escondidos no sonho. Espia as pegadinhas no chão!",
+	"cartaz_tinta_1": "Tem uns escondidos no caminho. Espia bem!",
 	"cartaz_tinta_2": "A cada 2, cabe mais fita no chapéu.",
 	"dica_tubo": "Novelo de fita: enche teu chapéu! Ele volta daqui a pouco.",
 	"dica_tinta_volta": "A fita caiu no buraco, mas voltou pro chapéu!",
 	"apontador": "Muuu! Tô avexado que só! Vou acordar tudo que é bicho!",
 	"risada": "Muuu-hehehe!",
-	"fim": "A festa começou!",
-	"fim_sub": "A Ruthe acordou cheia de ideia pro trabalho de folguedos :)",
+	"fim": "A festa recomeçou!",
+	"fim_sub": "O Boi voltou pro terreiro e o folguedo foi até o sol raiar :)",
 	"morte": "Ai, caiu o chapéu!",
 	"boi_amigo": "Muuu... desculpa o fuá! Eu só queria brincar. Bora pra festa?",
 	"mundo_lagoa": "LAGOA MUNDAÚ",
 	"mundo_sertao": "CÂNION DO SÃO FRANCISCO",
 	"festa_1": "Noite de festa no arraial da Lagoa! Tem pastoril, guerreiro, fogueira e bandeirola... ô, beleza!",
 	"inicio_fua": "Vixe Maria! O Boi se soltou e fez um fuá danado! Pega o beco atrás dele, Chapéu!",
+	"boi_cena_1": "Muuu! Então foi tu que veio atrás de mim desde a Lagoa, Chapéu?",
+	"boi_cena_2": "Desfiz a festa, espalhei bicho na Lagoa, no Sertão e aqui no Velho Chico... ninguém me segura!",
+	"boi_cena_3": "Se quer me levar de volta pro terreiro, vai ter que me amansar. Bora!",
 	"boi_desafio": "Muuu! Quer me amansar? Vem, Chapéu, se for arretado!",
 	"boi_bravo": "MUUU! Tô ficando aperreado!",
 	"dica_boi_tonto": "Ele bateu e ficou tonto! Dá-lhe com o bastão!",
 	"fase_1": "FASE 1",
 	"fase_2": "FASE 2",
+	"fase_3": "FASE 3",
+	"mundo_rio": "VELHO CHICO, EM PENEDO",
+	"subchefe_lagoa": "SIRI-REI!",
+	"subchefe_lagoa_sub": "o dono da Lagoa não deixa ninguém passar",
+	"subchefe_sertao": "CALANGO-REI!",
+	"subchefe_sertao_sub": "o maior calango do Sertão quer briga",
+	"dica_subchefe": "Arretado! Caiu uma medalha: leva pra Mestra trocar por carretel!",
 	"pular_intro": "Pular",
 	# cena do quarto
 	"quarto_1": "Toda noite, a Ruthe desenhava no caderno até cair no sono...",

@@ -26,6 +26,8 @@ var temp_t := 0.0
 var fala_txt := ""
 var fala_fofoca := false
 var centro := ""
+var boi_fala := ""   # fala do Boi: balanço grande embaixo da tela (a de cima da cabeça dele ficava escondida no fundo)
+var _boi_ate := 0.0
 var centro_sub := ""
 var _mostrando := ""
 var _pulso_estrela := 0.0
@@ -61,6 +63,11 @@ var dica_cor := Tema.DOODLE
 
 
 ## Placa-rabisco desenhada no caderno, presa a um ponto do mundo.
+func falar_boi(texto: String, segundos: float) -> void:
+	boi_fala = texto
+	_boi_ate = t + segundos
+
+
 func definir_dica(texto_chave: String, acao: String, ancora := Vector3.INF, forma := "nuvem", cor := Tema.DOODLE) -> void:
 	dica_txt = Tema.TEXTOS.get(texto_chave, "")
 	dica_acao = acao
@@ -182,6 +189,12 @@ func _desenhar() -> void:
 		tela.draw_arc(cc, r + 1500.0, 0.0, TAU, 96, Color(0.07, 0.05, 0.08), 3000.0, true)
 		if r > 4.0:
 			tela.draw_arc(cc, r, 0.0, TAU, 96, Tema.VERMELHO, 8.0, true)
+	if boi_fala != "" and t < _boi_ate:
+		var r := Rect2(190, 530, 900, 165)
+		Icones.caixa(tela, r, Color(1, 0.98, 0.93, 0.97), Color(0.55, 0.08, 0.1), 20, 5.0)
+		Icones.caixa(tela, Rect2(r.position + Vector2(24, -22), Vector2(90, 44)), Color(0.55, 0.08, 0.1), Color(0.55, 0.08, 0.1), 12, 2.0)
+		tela.draw_string(fonte, r.position + Vector2(40, 11), "BOI", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(1, 0.95, 0.85))
+		tela.draw_multiline_string(fonte, r.position + Vector2(30, 68), boi_fala, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 60, 34, 3, Tema.CONTORNO)
 	# texto grande
 	if centro != "":
 		Icones.texto(tela, fonte, centro, Vector2(640, 300), 56, Tema.CONTORNO)

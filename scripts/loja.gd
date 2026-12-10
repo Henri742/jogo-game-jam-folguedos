@@ -19,7 +19,7 @@ const CORDEIS := [
 	["A Intriga do Cachorro com o Gato", "José Pacheco", 3, "capa_cachorro_gato", "intriga_cachorro_gato"],
 	["Lampião e a Velha Feiticeira", "José Pacheco", 3, "capa_velha_feiticeira", ""],
 ]
-const CARRETEIS := 2  # quantos carretéis a banca tem (um por medalha escondida)
+const CARRETEIS := 5  # quantos carretéis a banca tem (um por medalha escondida)
 const BANCAS := ["ROUPAS", "CORDÉIS", "CARRETEL"]
 const ESTROFES_POR_PAGINA := 2
 
