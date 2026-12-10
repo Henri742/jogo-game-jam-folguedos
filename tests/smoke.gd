@@ -310,6 +310,28 @@ func _ready() -> void:
 	checar(main.estrelas == salvas and depois[0].ativo and depois[1].ativo, "estrelinhas pegas depois do checkpoint voltam pro lugar")
 	checar(main.habilidades.has("rascunho") and main.mola == 0.0, "rascunho continua depois de morrer; a mola não")
 
+	# batalha final com o Boi
+	b.invul = 999.0
+	b.velocity = Vector3.ZERO
+	b.global_position = Vector3(main.ARENA[0] + 3.0, 2.6, 0)
+	await espera(1.0)
+	checar(main.chefe_estado == 1 and is_instance_valid(main._portao_arena), "entrar na arena fecha a porteira e começa a batalha")
+	var boi: Apontador = main._chefe
+	boi.levar_golpe(1, 1.0)
+	checar(boi.vida == 8, "Boi correndo não sente o bastão")
+	var t := 0.0
+	while not boi.vivo and t < 12.0:
+		await espera(0.1)
+		t += 0.1
+	checar(boi.vivo, "Boi tromba na porteira e fica tonto")
+	checar(absf(boi.global_position.y - 2.45) < 0.3, "Boi corre no chão (não voa)")
+	while boi.vida > 0:
+		boi.vivo = true
+		boi._tonto = 1.0
+		boi.levar_golpe(1, 1.0)
+	await espera(0.6)
+	checar(main.chefe_estado == 2 and main.fim, "8 golpes amansam o Boi e o sonho termina")
+
 	print("falhas: %d" % falhas)
 	get_tree().quit(1 if falhas > 0 else 0)
 

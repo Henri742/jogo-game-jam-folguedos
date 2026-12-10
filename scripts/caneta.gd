@@ -30,7 +30,7 @@ var cursor := Vector3(4, 2, 0)
 var modelo := Node3D.new()
 var previa := MeshInstance3D.new()
 var im := ImmediateMesh.new()
-var mat_previa := Modelos.mat_linha(Tema.TINTA)
+var mat_previa: Material = Modelos.mat_fita(Tema.cores_fita(1))
 var _controle_antes := false
 var _t_som := 0.0
 var _t_sem := 0.0
@@ -93,6 +93,8 @@ func _criar_halo() -> void:
 func _process(delta_jogo: float) -> void:
 	var delta := delta_jogo / maxf(Engine.time_scale, 0.001)  # tempo real (o rascunho deixa o jogo lento)
 	_rascunho(delta)
+	if rascunhando or passando:
+		_fitinhas(delta)
 	if not automatica:
 		_atualizar_cursor(delta)
 	# companheira: quando ninguém mexe nela, flutua do lado da borracha
@@ -171,7 +173,7 @@ func _comecar() -> void:
 		return
 	pontos = PackedVector3Array([cursor])
 	desenhando = true
-	mat_previa.albedo_color = Tema.proxima_fita()  # a prévia já sai da cor que a fita vai ter
+	mat_previa = Modelos.mat_fita(Tema.cores_fita(Tema._fita + 1))  # a prévia já sai com as cores que a fita vai ter
 
 
 func _continuar() -> void:
@@ -195,7 +197,7 @@ func _continuar() -> void:
 		if pontos.size() >= MAX_PONTOS:
 			terminar()
 			return
-	Modelos.tiras(im, [pontos], Traco.ESPESSURA, mat_previa, 0.0)
+	Modelos.tiras(im, [pontos], Traco.LARGURA_FITA, mat_previa, 0.0)
 
 
 func terminar() -> void:
@@ -374,7 +376,7 @@ func _passar_a_limpo(delta: float) -> void:
 			break
 		parcial.append(rascunho[i])
 		andado += l
-	Modelos.tiras(im, [parcial], Traco.ESPESSURA, mat_previa, 0.0)
+	Modelos.tiras(im, [parcial], Traco.LARGURA_FITA, mat_previa, 0.0)
 	if _t_som <= 0.0:
 		Musica.sfx("traco", 0.2)
 		_t_som = 0.07
@@ -455,3 +457,31 @@ func _montar_tela_rascunho() -> void:
 	titulo.add_theme_font_size_override("font_size", 30)
 	titulo.add_theme_color_override("font_color", Color(0.3, 0.3, 0.36))
 	_tela_rascunho.add_child(titulo)
+
+
+var _t_fitinha := 0.0
+
+
+## Fita encantada (Q): fitinhas de todas as cores saem do laço, balançando no vento, e somem.
+func _fitinhas(delta: float) -> void:
+	_t_fitinha -= delta
+	if _t_fitinha > 0.0:
+		return
+	_t_fitinha = 0.04
+	var q := QuadMesh.new()
+	q.size = Vector2(0.06, randf_range(0.3, 0.55))
+	var f := MeshInstance3D.new()
+	f.mesh = q
+	f.material_override = Modelos.mat_linha(Tema.FITAS.pick_random())
+	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	main.add_child(f)
+	f.global_position = _pos + Vector3(randf_range(-0.5, 0.5), randf_range(-0.4, 0.3), 0.1)
+	var giro := randf_range(-0.6, 0.6)
+	var vento := Vector3(randf_range(-0.8, 0.8), randf_range(0.6, 1.4), 0)
+	var tw := f.create_tween().set_ignore_time_scale(true)
+	tw.tween_method(func(k: float):
+		if is_instance_valid(f):
+			f.rotation.z = giro + sin(k * 14.0) * 0.6  # balança
+			f.position += vento * 0.016
+			f.scale = Vector3.ONE * (1.0 - k * k), 0.0, 1.0, 1.1)
+	tw.tween_callback(f.queue_free)

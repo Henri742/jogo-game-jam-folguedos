@@ -197,7 +197,7 @@ func _golpe(delta: float) -> void:
 		return
 	golpe += delta
 	if golpe >= GOLPE_ACERTO.x and golpe <= GOLPE_ACERTO.y:
-		for r in get_tree().get_nodes_in_group("rabisco"):
+		for r in get_tree().get_nodes_in_group("rabisco") + get_tree().get_nodes_in_group("chefe"):
 			if r in _acertados or not r.vivo:
 				continue
 			var dx: float = (r.global_position.x - global_position.x) * dir

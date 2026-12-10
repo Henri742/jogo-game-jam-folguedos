@@ -1,4 +1,4 @@
-# O Sonho dos Folguedos (nome provisório)
+# O Fuá do Boi
 
 Tema: **folguedos alagoanos**. A Ruthe, menina alagoana apaixonada pela cultura da terra, dorme fazendo o
 trabalho da escola sobre folguedos e sonha. No sonho, o **Boi do Reisado** fica avexado, se solta e faz um fuá
@@ -9,8 +9,16 @@ No fim o Boi se acalma e vira amigo. Estilo xilogravura de cordel; personagens 2
 
 - Não existe mais caneta: o Chapéu estica **fitas coloridas** (uma cor por fita, `Tema.FITAS`). A ponta da fita é
   um laço que voa (segue o mouse). A barra listrada no HUD é quanta fita ainda tem no chapéu.
-- **Guias**: as Pastorinhas — a Mestra (cordão encarnado) e a Contramestra (azul, nas fofocas) — explicam o jogo
-  com gíria alagoana (oxe, vixe, arretado, avexado, fuá, arengueiro, pegar o beco, leseira, massa, visse...).
+- **Tela de título** (`titulo.tscn`, música própria `musica_titulo`): o Chapéu e o Boi dançando na frente dos dois
+  mundos. Ela vai direto pro jogo; o vídeo antigo da abertura (`abertura.tscn`) fica guardado até ser refeito no tema.
+- **Fase 1** Lagoa e **Fase 2** Sertão: um cartão anuncia a fase quando o Chapéu entra nela.
+- **Batalha final** (arena no fim do Sertão, `Apontador.batalha`): a porteira fecha, o Boi bate a pata três vezes e
+  investe; tromba na porteira e fica tonto — é a hora do bastão. 8 golpes amansam o Boi. A cada duas investidas ele
+  acorda um calango; com metade da vida corre mais. O Boi muge quando fala (`sfx_mugido`).
+- A fita é listrada de 3 cores, com trama e brilho de cetim (`Modelos.mat_fita`). Na fita encantada (Q) saem
+  fitinhas coloridas balançando do laço.
+- **Guias**: as Pastorinhas — a Mestra (cordão encarnado) e a Contramestra (azul, nas fofocas) — andam no chão atrás
+  do Chapéu e o balão aponta pra quem fala. Explicam o jogo com gíria alagoana (oxe, vixe, arretado, avexado, fuá, arengueiro, pegar o beco, leseira, massa, visse...).
 - **Inimigos** (`scripts/rabisco.gd`, tabela `TIPOS`): Siri Arengueiro (Lagoa; anda de lado), Siri Casco-Duro
   (variação: 4 golpes), Calango Arretado (Sertão; dá pulinhos), Calango Vermelho (variação: pula alto e corre
   atrás), Mandacaru Espinhento (parado, cospe espinho) e Mandacaru Florido (variação: leque de 3 espinhos). O Boi

@@ -32,6 +32,11 @@ const FITAS: Array[Color] = [Color(0.91, 0.15, 0.17), Color(0.11, 0.44, 0.85), C
 static var _fita := 0
 
 
+## As 3 cores de uma fita listrada começando em FITAS[i].
+static func cores_fita(i: int) -> Array:
+	return [FITAS[i % FITAS.size()], FITAS[(i + 2) % FITAS.size()], FITAS[(i + 4) % FITAS.size()]]
+
+
 ## A cor que a próxima fita vai ter (sem gastar a vez).
 static func proxima_fita() -> Color:
 	return FITAS[(_fita + 1) % FITAS.size()]
@@ -97,6 +102,11 @@ const TEXTOS := {
 	"mundo_lagoa": "LAGOA MUNDAÚ",
 	"mundo_sertao": "CÂNION DO SÃO FRANCISCO",
 	"inicio_fua": "Vixe Maria! O Boi se soltou e fez um fuá danado! Pega o beco atrás dele, Chapéu!",
+	"boi_desafio": "Muuu! Quer me amansar? Vem, Chapéu, se for arretado!",
+	"boi_bravo": "MUUU! Tô ficando aperreado!",
+	"dica_boi_tonto": "Ele bateu e ficou tonto! Dá-lhe com o bastão!",
+	"fase_1": "FASE 1",
+	"fase_2": "FASE 2",
 	"pular_intro": "Pular",
 	# cena do quarto
 	"quarto_1": "Toda noite, a Ruthe desenhava no caderno até cair no sono...",

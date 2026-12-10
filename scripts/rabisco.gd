@@ -8,10 +8,10 @@ extends CharacterBody3D
 
 ## tipo: [vida, velocidade, perseguindo, distância que persegue, pulo, cor, svg, u, âncora, caixa (largura, altura)]
 const TIPOS := {
-	"siri": [2, 1.6, 2.6, 5.0, 0.0, Color(0.96, 0.5, 0.22), "siri", 0.0057, Vector2(70, 100), Vector2(0.8, 0.55)],
-	"siri_duro": [4, 2.2, 3.4, 6.0, 0.0, Color(0.5, 0.42, 0.68), "siri", 0.0062, Vector2(70, 100), Vector2(0.85, 0.6)],
-	"calango": [3, 2.4, 4.0, 6.0, 6.0, Color(0.55, 0.8, 0.35), "calango", 0.0065, Vector2(90, 66), Vector2(1.0, 0.45)],
-	"calango_vermelho": [3, 2.8, 4.6, 9.0, 9.5, Color(0.92, 0.32, 0.22), "calango", 0.0068, Vector2(90, 66), Vector2(1.0, 0.45)],
+	"siri": [2, 1.6, 2.6, 2.8, 0.0, Color(0.96, 0.5, 0.22), "siri", 0.0057, Vector2(70, 100), Vector2(0.8, 0.55)],
+	"siri_duro": [4, 2.2, 3.4, 3.4, 0.0, Color(0.5, 0.42, 0.68), "siri", 0.0062, Vector2(70, 100), Vector2(0.85, 0.6)],
+	"calango": [3, 2.4, 4.0, 3.2, 6.0, Color(0.55, 0.8, 0.35), "calango", 0.0065, Vector2(90, 66), Vector2(1.0, 0.45)],
+	"calango_vermelho": [3, 2.8, 4.6, 4.5, 9.5, Color(0.92, 0.32, 0.22), "calango", 0.0068, Vector2(90, 66), Vector2(1.0, 0.45)],
 	"mandacaru": [3, 0.0, 0.0, 8.0, 0.0, Color(0.45, 0.75, 0.42), "mandacaru", 0.007, Vector2(60, 198), Vector2(0.55, 1.35)],
 	"mandacaru_florido": [4, 0.0, 0.0, 9.0, 0.0, Color(0.38, 0.7, 0.4), "mandacaru", 0.0075, Vector2(60, 198), Vector2(0.6, 1.45)],
 }

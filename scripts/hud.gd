@@ -34,7 +34,7 @@ var _cartaz := 0.0
 var _treme_estrela := 0.0
 var _voando: Array = []  # estrelinhas perdidas saindo do contador: [posição, velocidade, giro]
 var _revela := 0.0
-var _doodle_x := -80.0
+var guia_tela := Vector2(70, 250)  # onde está (na tela) a cabeça da Pastorinha que fala: o balão aponta pra ela
 var menu := PanelContainer.new()
 var popup := PanelContainer.new()
 var _bt_icones: Button
@@ -51,13 +51,6 @@ func _ready() -> void:
 	_criar_menu()
 	_criar_popup()
 	Controles.generico_detectado.connect(_on_generico)
-	# Godot 4.7: textura só desenhada com draw_texture sai branca até um nó usar ela; cada guia ganha um nó invisível
-	for n in ["pastorinha_mestra", "pastorinha_contra"]:
-		var tr := TextureRect.new()
-		tr.texture = load("res://arte/2d/%s.svg" % n)
-		tr.size = Vector2.ONE
-		tr.modulate.a = 0.01
-		tela.add_child(tr)
 
 
 var dica_ancora := Vector3.INF  # ponto do caderno onde a placa é desenhada
@@ -127,7 +120,6 @@ func _process(delta: float) -> void:
 		v[3] += delta
 	_voando = _voando.filter(func(v): return v[3] < 1.2)
 	_revela = minf(1.0, _revela + delta * 2.2)
-	_doodle_x = lerp(_doodle_x, 70.0 if _mostrando != "" else -80.0, minf(1.0, 8.0 * delta))
 	if Input.is_action_just_pressed("pausa") and main.em_jogo and not popup.visible:
 		pausar(not get_tree().paused)
 	tela.queue_redraw()
@@ -174,13 +166,10 @@ func _desenhar() -> void:
 	# fala/dica temporária: Doodle na margem + balão; dica de área: placa no caderno
 	var c := _conteudo()
 	var placa := fala_txt == "" and temp_t <= 0.0 and dica_ancora != Vector3.INF
-	if _doodle_x > -60.0 and not placa:
-		_doodle(Vector2(_doodle_x, 250), c[2], Tema.FOFOCA if c[2] else Tema.DOODLE)
 	if _mostrando != "":
 		if placa:
 			var centro_placa: Vector2 = main.camera.unproject_position(dica_ancora)
 			_forma(centro_placa, Vector2(440, 0), dica_forma, dica_cor, c[0], c[1], tipo)
-			_doodle(centro_placa + Vector2(-235, 70), false, dica_cor)
 		else:
 			_forma(Vector2(360, 215), Vector2(420, 0), "balao", Tema.TINTA, c[0], c[1], tipo)
 	# texto grande
@@ -253,19 +242,6 @@ func _coracao(c: Vector2, s: float, cheio: bool) -> void:
 	tela.draw_polyline(pts, Tema.CONTORNO, 2.0, true)
 
 
-## As guias são as Pastorinhas: a Mestra (cordão encarnado) e a Contramestra (azul, nas fofocas).
-## Pulam no ritmo, balançam o pandeiro e mexem a boca quando falam.
-func _doodle(p: Vector2, fofoca: bool, _cor: Color) -> void:
-	var pulo := absf(sin(t * 5.0)) * 6.0
-	var c := p + Vector2(0, -pulo - 4.0)
-	var giro := sin(t * 5.0) * 0.06
-	_icone(tela, "pastorinha_contra" if fofoca else "pastorinha_mestra", c, 60.0, giro, 1.0)
-	if _falando > 0.0 and fmod(t, 0.24) < 0.12:  # falando: boca aberta por cima do sorriso
-		tela.draw_set_transform(c, giro)
-		tela.draw_circle(Vector2(0, -2), 3.4, Color(0.45, 0.08, 0.08))
-		tela.draw_set_transform(Vector2.ZERO)
-
-
 ## Contorno de cada forma de rabisco (raio relativo em função do ângulo).
 func _raio(forma: String, a: float) -> float:
 	match forma:
@@ -293,8 +269,10 @@ func _forma(c: Vector2, tam: Vector2, forma: String, cor: Color, txt: String, ac
 		var a := TAU * i / n
 		var r := _raio(forma, a) + sin(a * 3.0 + t * 2.0) * 0.012  # tremidinho de mão
 		pts.append(c + Vector2(cos(a) * tam.x / 2.0, sin(a) * tam.y / 2.0) * r)
-	if forma == "balao":  # rabicho apontando pro Doodle na margem
-		pts.insert(n / 2 + 4, c + Vector2(-tam.x / 2.0 - 40, tam.y * 0.15))
+	if forma == "balao":  # rabicho apontando pra Pastorinha que está falando, lá no chão
+		var dir := guia_tela - c
+		var i := int(round(fposmod(dir.angle(), TAU) / TAU * n)) % n
+		pts.insert(i, c + dir * 0.88)
 	tela.draw_colored_polygon(pts, Color(1, 1, 1, 0.93 * _revela))
 	var feita := PackedVector2Array()
 	var ate := int(pts.size() * _revela)

@@ -122,6 +122,43 @@ static func prisma(perfil: PackedVector2Array, profundidade: float, cor: Color) 
 
 
 ## Desenha linhas grossas (listas de Vector3) num ImmediateMesh, no plano XY.
+const FITA_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform vec4 c1 : source_color;
+uniform vec4 c2 : source_color;
+uniform vec4 c3 : source_color;
+uniform float fase = 0.0;
+// fita de cetim do chapéu de Guerreiro: listras no comprido, trama fina, brilho ondulado e beirada escura
+void fragment() {
+	float v = UV.y;
+	float u = UV.x;
+	float f = floor(v * 5.0);
+	vec3 cor = (f == 2.0) ? c3.rgb : ((f == 1.0 || f == 3.0) ? c2.rgb : c1.rgb);
+	float trama = 0.9 + 0.1 * step(0.5, fract(u * 28.0 + v * 2.0));
+	float brilho = smoothstep(0.55, 1.0, sin(u * 5.0 - v * 2.5 + fase + TIME * 0.8));
+	cor = cor * trama + vec3(brilho * 0.22);
+	float borda = 1.0 - step(0.06, min(v, 1.0 - v));
+	ALBEDO = mix(cor, vec3(0.07), borda);
+}
+"""
+static var _fita_shader: Shader
+
+
+## Material de fita com 3 cores (a de fora, a do meio e a do centro).
+static func mat_fita(cores: Array) -> ShaderMaterial:
+	if not _fita_shader:
+		_fita_shader = Shader.new()
+		_fita_shader.code = FITA_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = _fita_shader
+	m.set_shader_parameter("c1", cores[0])
+	m.set_shader_parameter("c2", cores[1])
+	m.set_shader_parameter("c3", cores[2])
+	m.set_shader_parameter("fase", randf() * 6.0)
+	return m
+
+
 static func tiras(im: ImmediateMesh, linhas: Array, espessura: float, material: Material, z := 0.0) -> void:
 	im.clear_surfaces()
 	var tem := false
@@ -132,6 +169,7 @@ static func tiras(im: ImmediateMesh, linhas: Array, espessura: float, material: 
 		return
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES, material)
 	for pts in linhas:
+		var u := 0.0  # UV: x = metros ao longo da fita, y = 0..1 de um lado ao outro (pro shader de fita)
 		for i in range(pts.size() - 1):
 			var a: Vector3 = pts[i]
 			var b: Vector3 = pts[i + 1]
@@ -146,8 +184,11 @@ static func tiras(im: ImmediateMesh, linhas: Array, espessura: float, material: 
 			# um pouco de sobra nas pontas pra emendas não abrirem
 			var e := Vector3(d.x, d.y, 0).normalized() * espessura * 0.4
 			a1 -= e; a2 -= e; b1 += e; b2 += e
-			im.surface_add_vertex(a1); im.surface_add_vertex(b1); im.surface_add_vertex(b2)
-			im.surface_add_vertex(a1); im.surface_add_vertex(b2); im.surface_add_vertex(a2)
+			var u2 := u + d.length()
+			for v in [[a1, Vector2(u, 0)], [b1, Vector2(u2, 0)], [b2, Vector2(u2, 1)], [a1, Vector2(u, 0)], [b2, Vector2(u2, 1)], [a2, Vector2(u, 1)]]:
+				im.surface_set_uv(v[1])
+				im.surface_add_vertex(v[0])
+			u = u2
 	im.surface_end()
 
 

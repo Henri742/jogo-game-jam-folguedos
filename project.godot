@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="Borracha"
-run/main_scene="res://abertura.tscn"
+config/name="O Fuá do Boi"
+run/main_scene="res://titulo.tscn"
 config/features=PackedStringArray("4.7")
 
 [autoload]

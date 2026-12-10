@@ -23,6 +23,14 @@ const MELODIA := [
 	[76, -1, 79, 76, 72, -1, 76, 79], [78, -1, 81, 79, 78, -1, 74, -1],
 ]
 
+# tema da tela de título: mais festeiro, sobe e desce no pífano
+const MELODIA_TITULO := [
+	[79, 81, 83, -1, 83, 81, 79, -1], [77, 79, 81, -1, 79, 77, 74, -1],
+	[76, 79, 84, -1, 84, 83, 81, 79], [81, -1, 79, -1, 74, -1, -1, -1],
+	[79, 81, 83, 86, -1, 86, 84, 83], [84, -1, 81, -1, 77, 79, 81, -1],
+	[83, 81, 79, 76, 79, -1, 76, 74], [79, -1, -1, -1, 74, -1, 79, -1],
+]
+
 var rng := RandomNumberGenerator.new()
 
 
@@ -35,6 +43,12 @@ func _init() -> void:
 	_salvar("musica_melodia", _melodia(dur), 0.4)
 	_salvar("musica_luta_ritmo", _ritmo(dur, true), 0.5)
 	_salvar("musica_luta_baixo", _luta_baixo(dur), 0.42)
+	var titulo := _base(dur)
+	var ritmo := _ritmo(dur, false)
+	var pife := _melodia(dur, MELODIA_TITULO)
+	for i in titulo.size():
+		titulo[i] = titulo[i] * 0.8 + ritmo[i] + pife[i] * 1.2
+	_salvar("musica_titulo", titulo, 0.55)
 	_salvar("jingle_morte", _jingle_morte(), 0.6)
 	_salvar("jingle_vitoria", _jingle_vitoria(), 0.6)
 	_sfx()
@@ -173,15 +187,15 @@ func _ritmo(dur: float, luta: bool) -> PackedFloat32Array:
 
 
 ## Pífano: sopro (triângulo + um chiadinho de ar) com vibrato e ornamento antes das notas longas.
-func _melodia(dur: float) -> PackedFloat32Array:
+func _melodia(dur: float, notas: Array = MELODIA) -> PackedFloat32Array:
 	var b := _buf(dur)
 	for c in COMPASSOS:
 		for i in 8:
-			var n: int = MELODIA[c][i]
+			var n: int = notas[c][i]
 			if n < 0:
 				continue
 			var t := c * BEAT * 4.0 + i * BEAT / 2.0
-			var longa: bool = i == 7 or MELODIA[c][i + 1] < 0
+			var longa: bool = i == 7 or notas[c][i + 1] < 0
 			var d := BEAT * (0.9 if longa else 0.45)
 			if longa:  # apojatura de cima, coisa de pifeiro
 				_nota(b, t, 0.04, midi(n + 2), 0.1, TRI, 2.0)
@@ -275,6 +289,8 @@ func _sfx() -> void:
 	for i in 3:
 		_nota(b, i * 0.2, 0.15, [600.0, 680.0, 560.0][i], 0.3, QUAD, 6.0, 0.0, 0.3, 9.0)
 	_salvar("sfx_risada", b, 0.5)
+	_salvar("sfx_mugido", _mugido(1.3, 125.0), 0.6)
+	_salvar("sfx_mugido_curto", _mugido(0.7, 150.0), 0.6)
 	b = _buf(0.18)
 	_ruido(b, 0, 0.16, 0.5, 8.0, 1800.0, false)
 	_nota(b, 0, 0.14, 300.0, 0.15, SEN, 10.0, 120.0)
@@ -312,6 +328,26 @@ func _sfx() -> void:
 
 ## Fala inventada: sílabas de uma fonte "serrote" passando por dois formantes (vogais), com a
 ## entonação subindo e descendo. rouco: ruído misturado na voz.
+## Mugido: serra grave que sobe e cai, passando por dois filtros que abrem ("mmm" -> "uuu") e fecham.
+func _mugido(dur: float, f0: float) -> PackedFloat32Array:
+	var b := _buf(dur + 0.1)
+	var fase := 0.0
+	var lp := 0.0
+	var lp2 := 0.0
+	for k in int(dur * SR):
+		var t := float(k) / SR
+		var x := t / dur
+		var f := f0 * (1.0 + 0.3 * sin(PI * minf(1.0, x * 1.5)) - 0.2 * x) * (1.0 + 0.012 * sin(TAU * 5.5 * t))
+		fase += f / SR
+		var s := 2.0 * (fase - floorf(fase)) - 1.0 + rng.randf_range(-0.08, 0.08)  # um pouco de ar
+		var corte := 260.0 + 900.0 * smoothstep(0.04, 0.3, x) * (1.0 - 0.6 * x)
+		var a := clampf(corte / SR * TAU, 0.0, 1.0)
+		lp += (s - lp) * a
+		lp2 += (lp - lp2) * a
+		b[k] = lp2 * minf(1.0, t / 0.08) * clampf((dur - t) / 0.25, 0.0, 1.0)
+	return b
+
+
 func _resmungo(f0: float, dur: float, rouco: float, semente: int) -> PackedFloat32Array:
 	var r := RandomNumberGenerator.new()
 	r.seed = semente

@@ -12,6 +12,14 @@ var fala := Label3D.new()
 var t := 0.0
 var correndo := false
 var _fala_t := 0.0
+signal vencido
+var vida := 0  # batalha final
+var vivo := false  # só leva golpe quando está tonto (bateu na parede)
+var investindo := false
+var _tonto := 0.0
+var _dica_tonto_dada := false
+var _y_chao := NAN  # o Boi anda no chão: os tweens só mexem em x e a altura vem do chão (pula buraco)
+var _pulo := 0.0
 
 
 func _ready() -> void:
@@ -35,7 +43,23 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	t += delta
 	_fala_t -= delta
+	_tonto -= delta
+	if investindo and main and is_instance_valid(main.borracha):  # na corrida, atropela o Chapéu
+		var b: Borracha = main.borracha
+		var d: Vector3 = b.global_position - global_position
+		if absf(d.x) < 1.1 and d.y > -0.6 and d.y < 1.0:
+			b.dano(global_position.x)
+	if vivo:  # tonto: cambaleia
+		m.corpo.rotation.z = sin(t * 7.0) * 0.18
+		return
 	fala.visible = _fala_t > 0.0
+	if correndo and main:
+		var c: float = main._chao_em(global_position.x, global_position.y if is_nan(_y_chao) else _y_chao)
+		if not is_nan(c) and (is_nan(_y_chao) or c < _y_chao + 1.6):
+			_y_chao = c
+		_pulo = move_toward(_pulo, 1.3 if is_nan(c) else 0.0, 6.0 * delta)  # sobre buraco: salta
+		if not is_nan(_y_chao):
+			global_position.y = _y_chao + _pulo
 	var passo := 16.0 if correndo else 5.0
 	m.corpo.position.y = Personagens._A_CORPO + absf(sin(t * passo * 0.5)) * (0.08 if correndo else 0.02)
 	m.corpo.rotation.z = sin(t * passo * 0.5) * (0.08 if correndo else 0.03)
@@ -56,6 +80,7 @@ func _pausa(s: float) -> void:
 func falar(texto: String, segundos := 2.0) -> void:
 	fala.text = texto
 	_fala_t = segundos
+	Musica.sfx("mugido" if texto.length() > 20 else "mugido_curto", 0.06)
 	m.rosto.expressar("risada", segundos)
 	m.rosto.falar(minf(segundos, 0.3 + texto.length() * 0.06))
 
@@ -67,7 +92,7 @@ func correr(de: Vector3, ate: Vector3, segundos: float) -> void:
 	Personagens.virar(visual, signf(ate.x - de.x), 1.0)
 	m.rosto.expressar("risada")
 	var tw := create_tween()
-	tw.tween_property(self, "global_position", ate, segundos)
+	tw.tween_property(self, "global_position:x", ate.x, segundos)
 	await tw.finished
 	queue_free()
 
@@ -76,18 +101,16 @@ func correr(de: Vector3, ate: Vector3, segundos: float) -> void:
 ## alvos: [[posição, tipo do bicho], ...]
 func atacar(alvos: Array) -> void:
 	var chegada := global_position
-	global_position = chegada + Vector3(6, 4, 0)
+	global_position = chegada + Vector3(8, 0, 0)  # chega correndo pela direita, no chão
 	await _ir(chegada, 1.0)
 	falar(Tema.TEXTOS.apontador, 3.0)
-	Musica.sfx("risada", 0.0)
 	await _pausa(2.2)
 	for alvo in alvos:
 		await _ir(alvo[0] + Vector3(0.9, 0.0, 0), 0.6)
 		await _cabecada(alvo[0], alvo[1])
 	falar(Tema.TEXTOS.risada, 1.5)
-	Musica.sfx("risada", 0.0)
 	await _pausa(0.8)
-	await _ir(global_position + Vector3(10, 3, 0), 1.0)
+	await _ir(global_position + Vector3(12, 0, 0), 1.0)
 	queue_free()
 
 
@@ -95,7 +118,7 @@ func _ir(destino: Vector3, segundos: float) -> void:
 	correndo = true
 	Personagens.virar(visual, signf(destino.x - global_position.x + 0.001), 1.0)
 	var tw := create_tween()
-	tw.tween_property(self, "global_position", destino, segundos).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(self, "global_position:x", destino.x, segundos).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
 	correndo = false
 
@@ -111,3 +134,74 @@ func _cabecada(alvo: Vector3, tipo: String) -> void:
 	main.criar_rabisco(alvo, tipo)
 	await _pausa(0.4)
 	m.rosto.expressar(m.rosto.padrao)
+
+
+# ---------------------------------------------------------------- batalha final
+
+## O Boi corre de um lado pro outro da arena. Bate na porteira e fica tonto: aí é a hora do bastão.
+## A cada duas corridas dá uma cabeçada no chão e acorda um calango. Com metade da vida corre mais.
+func batalha(x0: float, x1: float, y: float) -> void:
+	add_to_group("chefe")
+	vida = 8
+	global_position = Vector3(x1 - 1.6, y, 0.3)
+	_y_chao = y
+	Personagens.virar(visual, -1.0, 1.0)
+	falar(Tema.TEXTOS.boi_desafio, 3.0)
+	await _pausa(2.6)
+	var lado := -1.0
+	var n := 0
+	var meio_dito := false
+	while vida > 0:
+		Personagens.virar(visual, lado, 1.0)
+		m.rosto.expressar("bravo")
+		for i in 3:  # bate a pata no chão: é o aviso
+			var tw := create_tween()
+			tw.tween_property(m.corpo, "rotation:z", 0.25 * -lado, 0.12)
+			tw.tween_property(m.corpo, "rotation:z", 0.0, 0.12)
+			await tw.finished
+			main.pisao()
+		var vel := 8.0 if vida > 4 else 11.5
+		var destino: float = (x0 + 1.5) if lado < 0.0 else (x1 - 1.5)
+		investindo = true
+		await _ir(Vector3(destino, y, 0), absf(destino - global_position.x) / vel)
+		investindo = false
+		# trombou na porteira: fica tonto
+		main._tremor = 0.4
+		Musica.sfx("pouso", 0.0)
+		m.rosto.expressar("desmaio")
+		vivo = true
+		_tonto = 2.6
+		if not _dica_tonto_dada:
+			_dica_tonto_dada = true
+			main.hud.dica_temporaria("dica_boi_tonto", "atacar", 3.0)
+		while _tonto > 0.0 and vida > 0:
+			await _pausa(0.05)  # espera presa ao Boi: se ele sumir (voltou ao checkpoint), a luta para junto
+		vivo = false
+		if vida <= 0:
+			break
+		m.corpo.rotation.z = 0.0
+		m.rosto.expressar(m.rosto.padrao)
+		n += 1
+		if vida <= 4 and not meio_dito:
+			meio_dito = true
+			falar(Tema.TEXTOS.boi_bravo, 2.0)
+		if n % 2 == 0:
+			await _cabecada(Vector3((x0 + x1) / 2.0, y, 0), "calango" if vida > 4 else "calango_vermelho")
+		lado = -lado
+	remove_from_group("chefe")
+	m.corpo.rotation.z = 0.0
+	vencido.emit()
+
+
+func levar_golpe(_dano: int, de_lado: float) -> void:
+	if not vivo or vida <= 0:
+		Musica.sfx("clique")  # correndo ele não sente nada
+		return
+	vida -= 1
+	Musica.sfx("acerto")
+	Musica.sfx("mugido_curto", 0.1)
+	_tonto = minf(_tonto, 1.0) if vida % 2 == 0 else _tonto  # dá pra acertar 2 vezes por tontura
+	var tw := create_tween()
+	tw.tween_property(m.raiz, "scale", Vector3(1.5, 1.05, 1.3), 0.06)
+	tw.tween_property(m.raiz, "scale", Vector3.ONE * 1.3, 0.15)
+	global_position.x += de_lado * 0.25
