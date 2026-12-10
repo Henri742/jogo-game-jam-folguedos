@@ -16,9 +16,8 @@ const ROUPAS := [  # [nome, preço, cores (copa, faixa); [] = a de sempre]
 const CORDEIS := [
 	["A Chegada de Lampião no Inferno", "José Pacheco", 3, "capa_lampiao_inferno", "lampiao_inferno"],
 	["O Grande Debate de Lampião com São Pedro", "José Pacheco", 3, "capa_lampiao_sao_pedro", ""],
-	["A Intriga do Cachorro com o Gato", "José Pacheco", 3, "capa_cachorro_gato", ""],
+	["A Intriga do Cachorro com o Gato", "José Pacheco", 3, "capa_cachorro_gato", "intriga_cachorro_gato"],
 	["Lampião e a Velha Feiticeira", "José Pacheco", 3, "capa_velha_feiticeira", ""],
-	["História da Princesa Rosamunda ou A Morte do Gigante", "José Pacheco", 3, "capa_rosamunda", ""],
 ]
 const CARRETEIS := 2  # quantos carretéis a banca tem (um por medalha escondida)
 const BANCAS := ["ROUPAS", "CORDÉIS", "CARRETEL"]
