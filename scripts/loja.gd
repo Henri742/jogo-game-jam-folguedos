@@ -158,7 +158,7 @@ func comprar_cordel(i: int) -> bool:
 		cordeis[i] = true
 		Musica.sfx("checkpoint", 0.0)
 	var f := FileAccess.open("res://cordeis/%s.txt" % c[4], FileAccess.READ)
-	_estrofes = f.get_as_text().strip_edges().split("\n\n") if f else PackedStringArray()
+	_estrofes = f.get_as_text().replace("", "").strip_edges().split("\n\n") if f else PackedStringArray()
 	lendo = i
 	pagina = 0
 	return true
