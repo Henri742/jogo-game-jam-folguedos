@@ -753,7 +753,8 @@ func _camera(delta_jogo: float) -> void:
 	camera.global_position = camera.global_position.lerp(alvo, minf(1.0, 4.0 * delta))
 	if _tremor > 0.0:  # pisão do coco de roda
 		_tremor -= delta
-		camera.global_position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _tremor * 0.4
+		if Acess.tremor:
+			camera.global_position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _tremor * 0.4
 
 
 ## Sertão: cada pisão forte (pouso) faz o chão seco do cânion tremer, como na pisada do coco.
@@ -842,6 +843,8 @@ func _rabiscos_vivos() -> int:
 # ---------------------------------------------------------------- eventos
 
 func perder_vida() -> void:
+	if Acess.sem_dano:  # modo ajuda: o empurrão continua, o coração não sai
+		return
 	vidas -= 1
 	if vidas <= 0:
 		morrer()
@@ -1132,6 +1135,8 @@ func _terminar(boi: Apontador = null) -> void:
 
 ## O jogo começa direto (a abertura é o vídeo, antes de main.tscn).
 func _comecar() -> void:
+	Acess.carregar()
+	Engine.time_scale = Acess.velocidade()
 	borracha.dir = 1
 	borracha.controlavel = true
 	em_jogo = true
@@ -1168,7 +1173,7 @@ func _fua_do_boi() -> void:
 		await get_tree().process_frame
 		if Input.is_action_just_pressed("pular") or Input.is_action_just_pressed("atacar") or Input.is_action_just_pressed("ui_accept"):
 			Engine.time_scale = 5.0
-	Engine.time_scale = 1.0
+	Engine.time_scale = Acess.velocidade()
 	_cena_x = NAN
 	borracha.controlavel = true
 	hud.dica_temporaria("inicio_fua", "", 5.5)

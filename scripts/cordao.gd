@@ -22,6 +22,20 @@ class Bandeira extends Node3D:
 		batida.emit()
 
 
+var _sim_bandeira: Array = []  # acessibilidade: símbolo por cor, pra quem não distingue as cores
+var _sim_alvo: Array = []
+
+
+func _simbolo() -> Label3D:
+	var l := Label3D.new()
+	l.font_size = 48
+	l.pixel_size = 0.005
+	l.outline_size = 12
+	l.modulate = Color.WHITE
+	l.outline_modulate = Color(0.05, 0.05, 0.08)
+	return l
+
+
 func _ready() -> void:
 	var n := alvo.size()
 	for i in n:
@@ -34,6 +48,10 @@ func _ready() -> void:
 		b.add_to_group("alvo")
 		b.add_child(Modelos.caixa(Vector3(0.45, 0.35, 0.03), Color.WHITE))
 		b.batida.connect(_bateu.bind(i))
+		var sim := _simbolo()
+		sim.position.z = 0.03
+		b.add_child(sim)
+		_sim_bandeira.append(sim)
 		add_child(b)
 		_bandeiras.append(b)
 		atual.append((alvo[i] + 1 + i % 2) % CORES.size())  # começa sempre errado
@@ -47,6 +65,11 @@ func _ready() -> void:
 		var q := Modelos.caixa(Vector3(0.3, 0.3, 0.06), CORES[alvo[i]])
 		q.position = Vector3(meio + 0.25 + (i - (n - 1) / 2.0) * 0.42, 2.55, -0.05)
 		add_child(q)
+		var sim := _simbolo()
+		sim.text = Acess.SIMBOLOS[alvo[i]]
+		sim.position = q.position + Vector3(0, 0, 0.05)
+		add_child(sim)
+		_sim_alvo.append(sim)
 	var placa := Label3D.new()
 	placa.text = Tema.TEXTOS.cordao_placa
 	placa.font_size = 40
@@ -61,6 +84,7 @@ func _pintar(i: int) -> void:
 	var m := (_bandeiras[i].get_child(0) as MeshInstance3D)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = CORES[atual[i]]
+	_sim_bandeira[i].text = Acess.SIMBOLOS[atual[i]]
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.material_override = mat
 
@@ -84,5 +108,7 @@ func _bateu(i: int) -> void:
 
 
 func _process(_delta: float) -> void:
+	for l in _sim_bandeira + _sim_alvo:
+		l.visible = Acess.simbolos
 	for b in _bandeiras:  # o vento balança
 		b.rotation.z = sin(Time.get_ticks_msec() / 400.0 + b.position.x) * 0.08

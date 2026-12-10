@@ -82,7 +82,7 @@ func dica_temporaria(texto_chave: String, acao: String, segundos := 4.0) -> void
 	_ditas[texto_chave] = true
 	temp_txt = Tema.TEXTOS.get(texto_chave, "")
 	temp_acao = acao
-	temp_t = segundos
+	temp_t = segundos * (2.0 if Acess.dicas_longas else 1.0)
 
 
 func ganhou_estrela() -> void:
@@ -384,6 +384,16 @@ func _criar_menu() -> void:
 		_atualizar_bt_icones())
 	_volume(v, "Música", Musica.vol_musica, func(x): Musica.definir_volumes(x, Musica.vol_efeitos))
 	_volume(v, "Efeitos", Musica.vol_efeitos, func(x): Musica.definir_volumes(Musica.vol_musica, x))
+	Acess.carregar()
+	_rotulo(v, "Acessibilidade", 24)
+	for o in Acess.OPCOES:
+		var cb := CheckButton.new()
+		cb.text = o[1]
+		cb.button_pressed = Acess.obter(o[0])
+		cb.add_theme_font_size_override("font_size", 20)
+		cb.add_theme_color_override("font_color", Tema.CONTORNO)
+		cb.toggled.connect(func(lig: bool): Acess.definir(o[0], lig))
+		v.add_child(cb)
 	_botao(v, "Voltar ao checkpoint", func():
 		pausar(false)
 		main.voltar_checkpoint())
