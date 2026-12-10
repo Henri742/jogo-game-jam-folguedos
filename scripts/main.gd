@@ -1,0 +1,904 @@
+extends Node3D
+## Monta o sonho da Ruthe (Lagoa e Litoral de Maceió, depois Sertão e Cânion do São Francisco) e cuida
+## do fluxo: dicas das Pastorinhas, coletáveis e habilidades, checkpoints (guardam o estado da fase),
+## morte, o fuá do Boi e o fim.
+
+const PAPEL_SHADER := """
+shader_type spatial;
+render_mode specular_disabled;
+uniform vec4 papel : source_color;  // céu
+uniform vec4 pauta : source_color;  // mar (Lagoa) ou terra do cânion (Sertão), na parte de baixo da tela
+uniform float ondas = 1.0;          // 1 = ondinhas de mar, 0 = camadas de pedra
+varying vec3 mundo;
+float acaso(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void vertex() {
+	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+// xilogravura: céu chapado com marcas da goiva; embaixo, mar com ondinhas ou pedra em camadas
+void fragment() {
+	float baixo = smoothstep(0.6, 0.6 + fwidth(UV.y), UV.y);
+	vec3 c = mix(papel.rgb, pauta.rgb, baixo);
+	float fy = mundo.y * 3.0 + 0.35 * sin(mundo.x * 0.6 + floor(mundo.y * 3.0));
+	vec2 cel = vec2(floor(mundo.x * 1.2 + acaso(vec2(floor(fy), 3.0)) * 7.0), floor(fy));
+	float d = abs(fract(fy) - 0.5);
+	float risco = (1.0 - smoothstep(0.035, 0.035 + fwidth(fy), d)) * step(0.62, acaso(cel));
+	c = mix(c, c * 0.8, risco * (1.0 - baixo));
+	float onda = abs(fract(mundo.x * 0.8 + 0.25 * sin(mundo.y * 9.0)) - 0.5);
+	float faixa = abs(fract(UV.y * 22.0) - 0.5);
+	float marca = mix(1.0 - smoothstep(0.06, 0.06 + fwidth(UV.y * 22.0), faixa),
+		(1.0 - smoothstep(0.05, 0.05 + fwidth(UV.y * 22.0), faixa)) * step(0.3, onda), ondas);
+	c = mix(c, c * 0.7 + vec3(0.25) * ondas, marca * baixo * 0.6);
+	c = mix(c, vec3(0.07), (1.0 - smoothstep(0.003, 0.003 + fwidth(UV.y), abs(UV.y - 0.6))));
+	float grao = acaso(floor(mundo.xy * 70.0));
+	ALBEDO = c * (0.97 + 0.03 * grao);
+}
+"""
+
+# [x_inicio, x_fim, chave do texto, ação mostrada, onde a placa é desenhada, forma, cor]
+const ZONAS_DICA := [
+	[0.0, 9.0, "dica_andar", "andar", Vector3(5.5, 3.3, 0), "nuvem", Color(0.95, 0.5, 0.1)],
+	[11.0, 16.0, "dica_pular", "pular", Vector3(15.5, 3.3, 0), "estrela", Color(0.2, 0.7, 0.3)],
+	[19.0, 24.5, "dica_beirada", "cima", Vector3(21.0, 3.6, 0), "flor", Color(0.55, 0.3, 0.85)],
+	[29.5, 34.5, "dica_desenhar", "desenhar", Vector3(36.5, 5.8, 0), "nuvem", Color(0.1, 0.6, 0.75)],
+	[41.0, 44.0, "dica_tinta", "sugar", Vector3(44.0, 5.6, 0), "onda", Color(0.08, 0.22, 0.85)],
+	[47.0, 52.5, "dica_tachinha", "desenhar", Vector3(53.0, 6.0, 0), "estrela", Color(0.9, 0.25, 0.5)],
+	[60.0, 64.0, "dica_atacar", "atacar", Vector3(63.0, 5.8, 0), "flor", Color(0.85, 0.6, 0.05)],
+	[97.0, 101.0, "dica_rascunho", "rascunho", Vector3(101.5, 6.2, 0), "nuvem", Color(0.4, 0.4, 0.5)],
+]
+const CHECKPOINTS := [Vector3(1.5, 0.05, 0), Vector3(27, 2.45, 0), Vector3(43, 2.45, 0), Vector3(61, 2.45, 0), Vector3(74, 2.45, 0), Vector3(97, 2.45, 0)]
+const TACHINHAS := [Vector3(56, 2.3, 0)]
+# [posição, tipo]: siris na Lagoa; calango e mandacaru no Sertão
+const INIMIGOS := [[Vector3(21, 0.05, 0), "siri"], [Vector3(31.5, 2.45, 0), "siri"], [Vector3(46, 2.45, 0), "siri_duro"],
+	[Vector3(65, 2.45, 0), "calango"], [Vector3(69.5, 2.45, 0), "mandacaru"]]
+const GATILHO_APONTADOR := 79.4
+const LOJA := Vector3(75.2, 2.4, 0)  # logo depois do checkpoint de x 74 e dos rabiscos: já deu pra juntar estrelinhas
+# onde o Boi dá cabeçada no chão e acorda um bicho (já as variações mais fortes)
+const ALVOS_APONTADOR := [[Vector3(82, 2.45, 0), "calango_vermelho"], [Vector3(86, 2.45, 0), "calango"],
+	[Vector3(90.5, 2.45, 0), "mandacaru_florido"]]
+const X_GRADE := 95.0
+const X_FIM := 125.0
+# o buraco gigante (maior que a tela): só dá pra atravessar com o Rascunho
+const VAO := [102.0, 120.0]
+# estrelinhas: no caminho, em cima dos buracos (precisa de ponte) e umas difíceis (pulo duplo)
+const ESTRELAS := [
+	Vector3(3, 0.8, 0), Vector3(6.5, 0.8, 0), Vector3(9.5, 1.6, 0), Vector3(15.25, 1.8, 0), Vector3(18, 0.8, 0),
+	Vector3(20.5, 1.6, 0), Vector3(25.5, 3.2, 0), Vector3(30.8, 4.4, 0), Vector3(31.8, 5.9, 0), Vector3(36, 3.4, 0),
+	Vector3(37.5, 3.8, 0), Vector3(39, 3.4, 0), Vector3(44.5, 3.2, 0), Vector3(47, 3.2, 0), Vector3(49.5, 4.0, 0),
+	Vector3(56, 4.0, 0), Vector3(58, 3.4, 0), Vector3(62, 3.2, 0), Vector3(66.5, 3.6, 0), Vector3(71, 3.2, 0),
+	Vector3(73, 3.4, 0), Vector3(79, 4.2, 0), Vector3(84, 3.2, 0), Vector3(88, 4.4, 0), Vector3(92, 3.2, 0),
+	Vector3(96, 3.4, 0), Vector3(106, 4.2, 0), Vector3(111, 4.6, 0), Vector3(116, 4.2, 0), Vector3(122, 3.2, 0),
+	Vector3(124, 3.2, 0),
+]
+# estrelas de tinta: escondidas (alto, fora da tela ou só vistas no rascunho); uma trilha de
+# pegadinhas de tinta na folha entrega onde estão. A cada 2 cabe TINTA_POR_PAR a mais.
+const ESTRELAS_TINTA := [
+	Vector3(4.5, 5.0, 0), Vector3(-4.5, 8.5, 0), Vector3(21.0, 6.0, 0), Vector3(37.5, 9.6, 0),
+	Vector3(56.0, 9.8, 0), Vector3(71.0, 9.5, 0), Vector3(111.0, 9.0, 0), Vector3(126.0, 9.2, 0),
+]
+const TINTA_POR_PAR := 25.0  # Caneta.TINTA_TETO = TINTA_MAX + 4 pares * isto
+# tubinhos de tinta perto de onde precisa desenhar: nunca fica sem tinta pra seguir
+const TUBOS := [Vector3(33, 3.1, 0), Vector3(50.8, 3.1, 0), Vector3(100.2, 3.1, 0)]
+# habilidades que ficam pra sempre (nem a morte tira)
+const HABILIDADES := [["rascunho", Vector3(98.6, 3.1, 0)]]
+# molas: pulo duplo só por um tempo, nos trechos com estrelinha alta; a mola volta pro lugar
+const MOLAS := [Vector3(28.6, 3.1, 0), Vector3(86.0, 3.1, 0)]
+const MOLA_DURACAO := 12.0
+# saiu do mapa (escada de rascunho por cima das paredes): a fita pega e põe no chão
+const TETO := 14.0
+const PAREDES := [-6.0, 130.0]
+
+var camera := Camera3D.new()
+var borracha: Borracha
+var caneta: Caneta
+var hud: Hud
+var vidas := 3
+var checkpoint_i := 0
+var em_jogo := false
+var fim := false
+var estrelas := 0  # moeda da lojinha de roupas (Loja)
+var loja: Loja
+var estrelas_tinta := 0
+var _dica_estrela_dada := false
+var habilidades := {}
+var mola := 0.0  # segundos de pulo duplo que faltam
+var _carregando := false  # a fita está trazendo a Borracha de volta
+var coletaveis: Array[Coletavel] = []
+var tachinhas: Array[StaticBody3D] = []
+var placas: Array[Node3D] = []  # checkpoints: placa que gira e mostra o Chapéu
+var grade: StaticBody3D
+var apontador_estado := 0  # 0 = não veio, 1 = atacando, 2 = foi embora
+var _apontador: Apontador
+var _salvo := {}  # estado da fase no último checkpoint (ver _salvar)
+var _dica_tubo_dada := false
+var _args := {}
+var _t_musica := 0.0
+var _dica_sugar_dada := false
+var folha: MeshInstance3D  # fundo de papel preso à câmera
+var bandeirolas: Sprite3D
+var _tremor := 0.0
+var _fundos: Array[Node3D] = []  # coisas de longe de cada mundo (presas à câmera)
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var p := a.trim_prefix("--").split("=")
+		_args[p[0]] = p[1] if p.size() > 1 else ""
+	_ambiente()
+	_montar_fase()
+	borracha = Borracha.new()
+	borracha.main = self
+	add_child(borracha)
+	borracha.global_position = CHECKPOINTS[0]
+	caneta = Caneta.new()
+	caneta.main = self
+	add_child(caneta)
+	hud = Hud.new()
+	hud.main = self
+	add_child(hud)
+	camera.global_position = Vector3(borracha.global_position.x, 3.0, 20.0)
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	if _args.has("x"):
+		borracha.global_position = Vector3(float(_args.x), float(_args.get("y", "3")), 0)
+		camera.global_position.x = borracha.global_position.x
+	_comecar()
+	if _args.has("sacar"):  # print com o lápis na mão
+		borracha._sacar()
+	if _args.has("captura"):
+		_capturar(_args.captura, float(_args.get("espera", "2")))
+
+
+# ---------------------------------------------------------------- montagem
+
+func _ambiente() -> void:
+	var we := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Tema.PAPEL
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color.WHITE
+	e.ambient_light_energy = 0.6
+	we.environment = e
+	add_child(we)
+	var sol := DirectionalLight3D.new()
+	sol.basis = Basis.looking_at(Vector3(0.35, -0.6, -0.7).normalized(), Vector3.UP)
+	sol.light_energy = 0.55
+	sol.shadow_enabled = true
+	sol.shadow_opacity = 0.45
+	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sol.directional_shadow_max_distance = 40.0
+	add_child(sol)
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 8.5
+	camera.near = 0.1
+	camera.far = 60.0
+	add_child(camera)
+	camera.current = true
+	# a folha acompanha a câmera; as pautas ficam presas ao mundo (usam Y do mundo)
+	folha = MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(24, 14)
+	folha.mesh = q
+	var sm := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = PAPEL_SHADER
+	sm.shader = sh
+	sm.set_shader_parameter("papel", Tema.MUNDOS[0][2])
+	sm.set_shader_parameter("pauta", Tema.MUNDOS[0][3])
+	sm.set_shader_parameter("ondas", 1.0)
+	folha.material_override = sm
+	folha.position = Vector3(0, 0, -20.8)
+	camera.add_child(folha)
+
+
+func _montar_fase() -> void:
+	_cenario()
+	_bloco(-9, -6, 12)
+	_bloco(-6, 14, 0)
+	_bloco(16.5, 24, 0)
+	_bloco(24, 34, 2.4)
+	_bloco(41, 52, 2.4)
+	_bloco(60, VAO[0], 2.4)
+	_bloco(VAO[1], 130, 2.4)
+	_bloco(130, 133, 12)
+	for p in TACHINHAS:
+		_tachinha(p)
+	for p in CHECKPOINTS:
+		_placa(p)
+	for p in INIMIGOS:
+		criar_rabisco(p[0], p[1])
+	loja = Loja.new()
+	loja.main = self
+	loja.position = LOJA
+	add_child(loja)
+	_grade()
+	for p in ESTRELAS:
+		_coletavel("estrela", p)
+	for p in ESTRELAS_TINTA:
+		_coletavel("estrela_tinta", p)
+	for p in TUBOS:
+		_coletavel("tubo", p)
+	for h in HABILIDADES:
+		_coletavel(h[0], h[1])
+	for p in MOLAS:
+		_coletavel("mola", p)
+	for i in range(1, Tema.MUNDOS.size()):
+		_estandarte(i)
+
+
+## Estandarte na entrada de cada mundo, com o nome do folguedo, como capa de cordel.
+func _estandarte(i: int) -> void:
+	var x: float = Tema.MUNDOS[i][0]
+	var l := Label3D.new()
+	l.text = Tema.TEXTOS[Tema.MUNDOS[i][1]]
+	l.font_size = 96
+	l.pixel_size = 0.006
+	l.modulate = Tema.CONTORNO
+	l.outline_size = 22
+	l.outline_modulate = Tema.MUNDOS[i][2]
+	l.position = Vector3(x + 1.0, 6.2, -0.5)
+	add_child(l)
+
+func _coletavel(tipo: String, p: Vector3) -> void:
+	var c := Coletavel.criar(tipo, p)
+	c.pego.connect(pegar)
+	add_child(c)
+	coletaveis.append(c)
+
+
+## Plataforma: bloco preto entalhado, como a madeira da xilogravura, com cortes claros na frente.
+func _bloco(x0: float, x1: float, topo: float, base := -6.0) -> void:
+	var w := x1 - x0
+	var h := topo - base
+	var sb := StaticBody3D.new()
+	sb.collision_layer = 1
+	sb.collision_mask = 0
+	sb.position = Vector3((x0 + x1) / 2.0, (topo + base) / 2.0, 0)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(w, h, 1.0)
+	cs.shape = bs
+	sb.add_child(cs)
+	sb.add_child(Modelos.caixa(Vector3(w, h, 0.9), Tema.BLOCO))
+	var tinta := Modelos.mat_linha(Tema.CONTORNO)
+	# a linha de cima fica toda abaixo da superfície: na frente de tudo, ela cobria a parte de baixo
+	# dos desenhos deitados no chão e parecia que eles afundavam
+	for linha in [[Vector3(0, h / 2.0 - 0.035, 0), Vector3(w, 0.07, 0.02)], [Vector3(-w / 2.0, 0, 0), Vector3(0.05, h, 0.02)], [Vector3(w / 2.0, 0, 0), Vector3(0.05, h, 0.02)]]:
+		var l := Modelos.caixa(linha[1], Color.WHITE, tinta)
+		l.position = linha[0] + Vector3(0, 0, 0.46)
+		sb.add_child(l)
+	# hachura leve de lápis na frente
+	var im := ImmediateMesh.new()
+	var hach := []
+	var x := -w / 2.0 + 0.4
+	while x < w / 2.0 - 0.2:
+		hach.append([Vector3(x, h / 2.0 - 0.25, 0), Vector3(x - 0.35, h / 2.0 - 0.8, 0)])
+		x += 0.45
+	Modelos.tiras(im, hach, 0.035, Modelos.mat_linha(Tema.CORTE), 0.455)  # cortes da goiva
+	var mi := MeshInstance3D.new()
+	mi.mesh = im
+	sb.add_child(mi)
+	add_child(sb)
+
+
+## Cenário: coisas de perto (presas no mundo, atrás do chão) e de longe (presas à câmera, com parallax).
+## [svg, metros por unidade, x, y da base, mundo] — a base do desenho fica embaixo, no meio.
+const CENARIO := [
+	["coqueiro", 0.016, -4.0, -0.3], ["palafita", 0.015, 9.0, -0.3], ["coqueiro", 0.016, 18.0, -0.3],
+	["coqueiro", 0.014, 28.0, 2.1], ["palafita", 0.015, 38.0, 2.1], ["coqueiro", 0.016, 46.5, 2.1],
+	["pedra", 0.01, 63.0, 2.1], ["pedra", 0.016, 72.0, 2.1], ["pedra", 0.012, 84.0, 2.1],
+	["pedra", 0.009, 93.0, 2.1], ["pedra", 0.02, 123.0, 2.1], ["pedra", 0.013, 128.0, 2.1],
+]
+
+
+func _cenario() -> void:
+	for c in CENARIO:
+		var tex: Texture2D = load("res://arte/2d/%s.svg" % c[0])
+		var meio := tex.get_size() / 4.0
+		var s := Personagens.desenho(c[0], c[1], Vector2(meio.x, meio.y * 2.0), 0.0)
+		s.position += Vector3(c[2], c[3], -0.6)
+		add_child(s)
+	# bandeirolas da festa no começo (o Boi derruba quando passa)
+	bandeirolas = Personagens.desenho("bandeirolas", 0.02, Vector2(150, 0), 0.0)
+	bandeirolas.position = Vector3(1.0, 4.2, -0.5)
+	add_child(bandeirolas)
+	# de longe: jangadas no mar (Lagoa) e paredões do cânion (Sertão), com o sol de cordel
+	for i in Tema.MUNDOS.size():
+		var f := Node3D.new()
+		f.position.z = -20.7  # na frente do papel (-20.8), atrás do cenário de perto
+		camera.add_child(f)
+		_fundos.append(f)
+		for k in 4:
+			var x := -12.0 + k * 12.0
+			if i == 0:
+				for j in 2:
+					var jg := Personagens.desenho("jangada", 0.011 - j * 0.003, Vector2(80, 144), 0.0)
+					jg.position = Vector3(x + j * 6.0, -1.5 + j * 0.4, -j * 0.1)
+					f.add_child(jg)
+			else:
+				var pd := Personagens.desenho("pedra", 0.028, Vector2(100, 198), 0.0)
+				pd.position = Vector3(x, -4.3, 0)
+				pd.modulate = Color(0.95, 0.75, 0.6)
+				f.add_child(pd)
+		var sol := Personagens.desenho("sol", 0.012 if i == 0 else 0.016, Vector2(75, 75), 0.1)
+		sol.position = Vector3(5.0, 2.6, 0)
+		f.add_child(sol)
+
+
+func _tachinha(p: Vector3) -> void:
+	var sb := StaticBody3D.new()
+	sb.collision_layer = 0
+	sb.collision_mask = 0
+	sb.position = p
+	var cabeca := Modelos.cilindro(0.2, 0.22, 0.12, Tema.VERMELHO, 20)
+	cabeca.rotation.x = PI / 2.0
+	cabeca.position.z = 0.45
+	sb.add_child(cabeca)
+	var brilho := Modelos.esfera(0.06, Color(1, 0.8, 0.8))
+	brilho.position = Vector3(-0.07, 0.07, 0.52)
+	sb.add_child(brilho)
+	add_child(sb)
+	tachinhas.append(sb)
+
+
+## Placa de checkpoint num poste: na frente um "?"; atrás o Chapéu comemorando e um "ARRETADO!".
+## Ao passar, ela gira e fica mostrando o lado de trás (_virar_placa).
+func _placa(p: Vector3) -> void:
+	var raiz := Node3D.new()
+	raiz.position = p + Vector3(0, 0, -0.25)
+	add_child(raiz)
+	var madeira := Color(0.66, 0.45, 0.24)
+	var poste := Modelos.cilindro(0.05, 0.06, 1.35, madeira, 8)
+	poste.position.y = 0.675
+	raiz.add_child(poste)
+	var giro := Node3D.new()
+	giro.name = "giro"
+	giro.position.y = 1.62
+	raiz.add_child(giro)
+	giro.add_child(Modelos.caixa(Vector3(1.25, 0.8, 0.07), Color(0.99, 0.97, 0.9)))
+	var pino := Modelos.cilindro(0.035, 0.035, 0.1, madeira, 8)
+	pino.position.y = -0.42
+	giro.add_child(pino)
+	# atrás (vira pra câmera depois de girar meia volta: o x local fica espelhado)
+	Toon.aplicar(giro)
+	var foto := Sprite3D.new()  # "foto" chapada: não deforma quando a placa gira
+	foto.texture = _foto_borracha()
+	foto.pixel_size = 0.78 / FOTO_PX
+	foto.rotation.y = PI
+	foto.position = Vector3(-0.24, -0.04, -0.045)
+	foto.double_sided = false
+	giro.add_child(foto)
+	giro.add_child(_rotulo("ARRETADO!", Vector3(0.24, 0.14, -0.045), PI, 30, Tema.VERMELHO, true))
+	giro.add_child(_rotulo("?", Vector3(0, 0, 0.04), 0.0, 120, Tema.GRAFITE, false))
+	placas.append(raiz)
+	if placas.size() == 1:  # a do começo já vem virada
+		giro.rotation.y = PI
+		raiz.set_meta("virada", true)
+
+
+const FOTO_PX := 512
+var _foto: ViewportTexture
+
+
+## Foto da Borracha de frente fazendo joinha, tirada uma vez num mundo à parte e usada por todas as placas.
+func _foto_borracha() -> ViewportTexture:
+	if _foto:
+		return _foto
+	var vp := SubViewport.new()
+	vp.size = Vector2i(FOTO_PX, FOTO_PX)
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(vp)
+	var m := Personagens.borracha()
+	m.bracos[1].rotation.z = PI - 0.5  # braço erguido, comemorando
+	vp.add_child(m.raiz)
+	var luz := DirectionalLight3D.new()
+	luz.rotation = Vector3(-0.6, 0.4, 0)
+	vp.add_child(luz)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 1.45
+	cam.position = Vector3(0, 0.62, 3)
+	vp.add_child(cam)
+	_foto = vp.get_texture()
+	return _foto
+
+
+func _rotulo(texto: String, pos: Vector3, giro_y: float, tam: int, cor: Color, marca: bool) -> Label3D:
+	var l := Label3D.new()
+	l.text = texto
+	l.font_size = tam
+	l.pixel_size = 0.004
+	l.modulate = cor
+	l.outline_size = 0
+	l.double_sided = false
+	l.position = pos
+	l.rotation.y = giro_y
+	if marca:
+		var f := FontVariation.new()
+		f.base_font = ThemeDB.fallback_font
+		f.variation_embolden = 1.2
+		f.variation_transform = Hud.ITALICO
+		l.font = f
+	return l
+
+
+func _virar_placa(i: int) -> void:
+	var raiz := placas[i]
+	if raiz.get_meta("virada", false):
+		return
+	raiz.set_meta("virada", true)
+	var giro: Node3D = raiz.get_node("giro")
+	var tw := giro.create_tween()
+	tw.tween_property(giro, "rotation:y", PI * 5.0, 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tw.parallel().tween_property(giro, "scale", Vector3.ONE * 1.25, 0.2)
+	tw.parallel().tween_property(giro, "scale", Vector3.ONE, 0.5).set_delay(0.6)
+
+
+## Grade de lápis que só some quando todos os rabiscos forem apagados.
+func _grade() -> void:
+	# vai do chão até bem acima do teto: escada desenhada não passa por cima (lá em cima a fita pega)
+	var alta := TETO + 6.0 - 2.4
+	grade = StaticBody3D.new()
+	grade.collision_layer = 1
+	grade.position = Vector3(X_GRADE, 2.4, 0)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.7, alta, 1)
+	cs.shape = bs
+	cs.position.y = alta / 2.0
+	grade.add_child(cs)
+	var im := ImmediateMesh.new()
+	var linhas := []
+	for i in 7:
+		var x := -0.3 + i * 0.1
+		var barra := []
+		for k in int(alta / 3.0) + 1:
+			barra.append(Vector3(x + (0.03 if k % 2 else -0.02), k * 3.0, 0))
+		linhas.append(barra)
+	var zz := []
+	for i in int(alta / 0.2):
+		zz.append(Vector3(-0.35 if i % 2 == 0 else 0.35, i * 0.2, 0))
+	linhas.append(zz)
+	Modelos.tiras(im, linhas, 0.06, Modelos.mat_linha(Tema.GRAFITE), 0.3)
+	var mi := MeshInstance3D.new()
+	mi.mesh = im
+	grade.add_child(mi)
+	add_child(grade)
+
+
+## Bicho arengueiro. Sem tipo: o comum do mundo onde ele nasce (siri na Lagoa, calango no Sertão).
+func criar_rabisco(p: Vector3, tipo := "") -> void:
+	var r := Rabisco.new()
+	r.main = self
+	r.tipo = tipo if tipo != "" else ("siri" if Tema.mundo(p.x) == 0 else "calango")
+	add_child(r)
+	r.global_position = p
+
+
+func criar_traco(pontos: PackedVector3Array, custo := Caneta.CUSTO) -> void:
+	var t := Traco.new()
+	t.montar(pontos)
+	t.tinta = t.comprimento * custo  # a fita recupera exatamente o que foi gasto
+	add_child(t)
+	for tach in tachinhas:
+		if _distancia_polilinha(tach.global_position, pontos) < 0.3:
+			var j := HingeJoint3D.new()
+			add_child(j)
+			j.global_position = tach.global_position
+			j.node_a = j.get_path_to(tach)
+			j.node_b = j.get_path_to(t)
+			t.angular_damp = 3.0
+			t.tree_exiting.connect(j.queue_free)
+			Musica.sfx("clique")
+			break
+
+
+static func _distancia_polilinha(p: Vector3, pontos: PackedVector3Array) -> float:
+	var menor := INF
+	for i in range(pontos.size() - 1):
+		menor = minf(menor, Geometry3D.get_closest_point_to_segment(p, pontos[i], pontos[i + 1]).distance_to(p))
+	return menor
+
+
+# ---------------------------------------------------------------- laço
+
+func _process(delta: float) -> void:
+	_camera(delta)
+	if not em_jogo or fim:
+		return
+	var b := borracha
+	var x := b.global_position.x
+	# dicas por área
+	var achou := false
+	for z in ZONAS_DICA:
+		if x >= z[0] and x <= z[1]:
+			if z[3] == "rascunho" and not habilidades.has("rascunho"):
+				hud.definir_dica("dica_pegar_rascunho", "", z[4], z[5], z[6])
+			else:
+				hud.definir_dica(z[2], z[3], z[4], z[5], z[6])
+			achou = true
+			break
+	if not achou:
+		if x > X_GRADE - 4.0 and x < X_GRADE and is_instance_valid(grade):
+			hud.definir_dica("dica_grade", "atacar", Vector3(X_GRADE - 2.5, 6.0, 0), "nuvem", Color(0.35, 0.35, 0.4))
+		else:
+			hud.definir_dica("", "")
+	if caneta.tinta < 3.0 and not _dica_sugar_dada:
+		_dica_sugar_dada = true
+		hud.dica_temporaria("dica_sugar", "sugar", 5.0)
+	elif caneta.tinta > 20.0:
+		_dica_sugar_dada = false
+	if mola > 0.0:
+		mola -= delta
+		if mola <= 0.0:
+			Musica.sfx("poof", 0.0)
+			hud.dica_temporaria("dica_mola_acabou", "", 3.0)
+	if not _carregando and b.estado != "morto" and (b.global_position.y > TETO or x < PAREDES[0] or x > PAREDES[1]):
+		_pic_pega()
+	# checkpoints
+	for i in range(checkpoint_i + 1, CHECKPOINTS.size()):
+		if x >= CHECKPOINTS[i].x and b.estado != "morto":
+			checkpoint_i = i
+			_virar_placa(i)
+			Musica.sfx("checkpoint", 0.0)
+			_salvar()
+	# desenho que caiu no buraco devolve a tinta (senão dava pra ficar preso sem tinta)
+	for t in get_tree().get_nodes_in_group("traco"):
+		if t.global_position.y < -1.0 and not t.sugado:  # todo chão fica acima de 0: abaixo disso é buraco
+			caneta.sugar_traco(t)
+			hud.dica_temporaria("dica_tinta_volta", "", 2.5)
+	# Apontador
+	if apontador_estado == 0 and x >= GATILHO_APONTADOR:
+		_chamar_apontador()
+	if apontador_estado == 1 and not is_instance_valid(_apontador):
+		apontador_estado = 2
+	if apontador_estado == 2 and is_instance_valid(grade) and _rabiscos_vivos() == 0:
+		_abrir_grade()
+	if x >= X_FIM:
+		_terminar()
+	# música: luta se tem rabisco perto
+	_t_musica -= delta
+	if _t_musica <= 0.0 and b.estado != "morto":
+		_t_musica = 0.3
+		var perto := apontador_estado == 1
+		for r in get_tree().get_nodes_in_group("rabisco"):
+			if r.vivo and absf(r.global_position.x - x) < 12.0:
+				perto = true
+		Musica.tocar(Musica.Estado.LUTA if perto else Musica.Estado.EXPLORAR)
+
+
+func _camera(delta_jogo: float) -> void:
+	var delta := delta_jogo / maxf(Engine.time_scale, 0.001)
+	var b := borracha
+	var alvo := Vector3(b.global_position.x + b.dir * 1.5, maxf(b.global_position.y + 1.6, 3.0), 20.0)
+	# no rascunho a câmera se afasta e olha pra frente, pra ver o outro lado do buraco
+	var rasc: bool = caneta != null and caneta.rascunhando
+	camera.size = lerpf(camera.size, 20.0 if rasc else 8.5, minf(1.0, 5.0 * delta))
+	folha.scale = Vector3.ONE * camera.size / 8.5
+	if rasc:
+		alvo += Vector3(b.dir * 8.0, 2.5, 0)
+	var w: Array = Tema.MUNDOS[Tema.mundo(b.global_position.x)]
+	var sm := folha.material_override as ShaderMaterial
+	var k := minf(1.0, 2.0 * delta)
+	sm.set_shader_parameter("papel", (sm.get_shader_parameter("papel") as Color).lerp(w[2], k))
+	sm.set_shader_parameter("pauta", (sm.get_shader_parameter("pauta") as Color).lerp(w[3], k))
+	sm.set_shader_parameter("ondas", lerpf(sm.get_shader_parameter("ondas"), 1.0 if w[1] == "mundo_lagoa" else 0.0, k))
+	for i in _fundos.size():  # o fundo de longe anda devagar (parallax) e troca com o mundo
+		_fundos[i].visible = Tema.MUNDOS[i] == w
+		_fundos[i].position.x = -fposmod(camera.global_position.x * 0.35, 24.0)
+	if b.estado == "morto":
+		return
+	camera.global_position = camera.global_position.lerp(alvo, minf(1.0, 4.0 * delta))
+	if _tremor > 0.0:  # pisão do coco de roda
+		_tremor -= delta
+		camera.global_position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _tremor * 0.4
+
+
+## Sertão: cada pisão forte (pouso) faz o chão seco do cânion tremer, como na pisada do coco.
+func pisao() -> void:
+	if Tema.MUNDOS[Tema.mundo(borracha.global_position.x)][1] == "mundo_sertao":
+		_tremor = 0.3
+		Musica.sfx("pouso", 0.0)
+
+
+func pode_desenhar() -> bool:
+	return em_jogo and not fim and borracha.estado != "morto" and not get_tree().paused
+
+
+func _rabiscos_vivos() -> int:
+	var n := 0
+	for r in get_tree().get_nodes_in_group("rabisco"):
+		if r.vivo:
+			n += 1
+	return n
+
+
+# ---------------------------------------------------------------- eventos
+
+func perder_vida() -> void:
+	vidas -= 1
+	if vidas <= 0:
+		morrer()
+
+
+func morrer() -> void:
+	if borracha.estado == "morto" or fim:
+		return
+	caneta.terminar()
+	borracha.morrer_anim()
+	hud.centro = Tema.TEXTOS.morte
+	Musica.tocar(Musica.Estado.MORTE)
+	await get_tree().create_timer(1.8).timeout
+	hud.centro = ""
+	_reaparecer()
+
+
+func voltar_checkpoint() -> void:
+	if not em_jogo or fim or borracha.estado == "morto":
+		return
+	Musica.sfx("clique")
+	_reaparecer()
+
+
+## Volta ao checkpoint: desenhos somem, a fase volta a ser como era nele, tinta e vida enchem.
+func _reaparecer() -> void:
+	caneta.terminar()
+	for t in get_tree().get_nodes_in_group("traco"):
+		t.queue_free()
+	_restaurar()
+	caneta.tinta = caneta.tinta_max
+	vidas = 3
+	mola = 0.0
+	borracha.reviver(CHECKPOINTS[checkpoint_i])
+	Musica.tocar(Musica.Estado.EXPLORAR)
+
+
+func _chamar_apontador() -> void:
+	apontador_estado = 1
+	_apontador = Apontador.new()
+	_apontador.main = self
+	add_child(_apontador)
+	_apontador.global_position = Vector3(83.5, 2.45, 0)  # dentro da tela, com a fala aparecendo
+	Musica.tocar(Musica.Estado.LUTA)
+	_apontador.atacar(ALVOS_APONTADOR)
+
+
+## Guarda o estado da fase (inimigos, estrelinhas, Apontador, grade) pra voltar nele ao morrer.
+func _salvar() -> void:
+	var rab := []
+	for r in get_tree().get_nodes_in_group("rabisco"):
+		if r.vivo:
+			rab.append([r.global_position, r.tipo])
+	var pegas := []
+	for c in coletaveis:
+		if c.tipo == "estrela" and not c.ativo:
+			pegas.append(c)
+	_salvo = {"rabiscos": rab, "estrelas": estrelas, "pegas": pegas,
+		"apontador": 2 if apontador_estado == 2 else 0, "grade": is_instance_valid(grade)}
+
+
+## Desfaz o que aconteceu depois do checkpoint. Habilidades ficam; estrelinhas pegas depois dele
+## voltam pro lugar e saem voando do contador do HUD.
+func _restaurar() -> void:
+	for r in get_tree().get_nodes_in_group("rabisco"):
+		r.remove_from_group("rabisco")
+		r.queue_free()
+	for p in _salvo.rabiscos:
+		criar_rabisco(p[0], p[1])
+	if is_instance_valid(_apontador):
+		_apontador.queue_free()
+	_apontador = null
+	apontador_estado = _salvo.apontador
+	if _salvo.grade and not is_instance_valid(grade):
+		_grade()
+	var perdidas := 0
+	for c in coletaveis:
+		if c.tipo == "estrela" and not c.ativo and not c in _salvo.pegas:
+			c.voltar()
+			perdidas += 1
+	estrelas = _salvo.estrelas
+	if perdidas > 0:
+		hud.perder_estrelas(perdidas)
+
+
+## Paga na lojinha. O checkpoint também perde as estrelinhas gastas: morrer não devolve o que foi pago.
+func gastar_estrelas(n: int) -> void:
+	estrelas -= n
+	if not _salvo.is_empty():
+		# shortcut: se pagou com estrelinha pega depois do checkpoint, ao morrer ela volta pro mapa e o contador fica em 0
+		_salvo.estrelas = maxi(0, _salvo.estrelas - n)
+
+
+func pegar(c: Coletavel) -> void:
+	if not c.ativo or borracha.estado == "morto":
+		return
+	c.pegar()
+	match c.tipo:
+		"estrela":
+			estrelas += 1
+			hud.ganhou_estrela()
+			Musica.sfx("brilho", 0.1)
+			if not _dica_estrela_dada:
+				_dica_estrela_dada = true
+				hud.dica_temporaria("dica_estrelas", "", 3.5)
+		"estrela_tinta":
+			estrelas_tinta += 1
+			hud.ganhou_estrela_tinta()
+			Musica.sfx("brilho", 0.0)
+			borracha.m.rosto.expressar("feliz", 1.0)
+			if estrelas_tinta % 2 == 0:
+				caneta.aumentar_capacidade(capacidade())
+				Musica.sfx("refil", 0.0)
+				hud.dica_temporaria("dica_mais_tinta", "", 4.0)
+			else:
+				hud.dica_temporaria("dica_estrela_tinta", "", 3.5)
+		"mola":
+			mola = MOLA_DURACAO
+			Musica.sfx("checkpoint", 0.0)
+			borracha.falar("!", 1.0)
+			hud.dica_temporaria("dica_ganhou_mola", "pular", 5.0)
+		"tubo":
+			caneta.tinta = caneta.tinta_max
+			Musica.sfx("refil", 0.0)
+			borracha.m.rosto.expressar("feliz", 0.8)
+			if not _dica_tubo_dada:
+				_dica_tubo_dada = true
+				hud.dica_temporaria("dica_tubo", "", 3.0)
+		_:
+			habilidades[c.tipo] = true
+			Musica.sfx("checkpoint", 0.0)
+			borracha.falar("!", 1.0)
+			hud.dica_temporaria("dica_ganhou_" + c.tipo, "rascunho", 5.0)
+
+
+## Subiu por cima do mapa: a fita vem, pega a Borracha pela ponta e leva até o chão
+## (ou até o checkpoint, se embaixo for buraco). Ninguém morre por isso.
+func _pic_pega() -> void:
+	_carregando = true
+	var b := borracha
+	caneta.terminar()
+	caneta.automatica = true
+	b.controlavel = false
+	b.velocity = Vector3.ZERO
+	b.set_physics_process(false)
+	hud.dica_temporaria("dica_pic_pegou", "", 3.0)
+	Musica.sfx("clique", 0.0)
+	var de := b.global_position
+	var ate := _chao_seguro(de.x)
+	var tw := create_tween()
+	tw.tween_property(caneta, "cursor", de + Vector3(0, 1.1, 0), 0.35)
+	tw.tween_callback(Musica.sfx.bind("refil", 0.0))
+	tw.tween_method(_carregar.bind(b), de, ate, 1.3).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(_soltar.bind(b))
+
+
+func _carregar(p: Vector3, b: Borracha) -> void:
+	b.global_position = p
+	caneta.cursor = p + Vector3(0, 1.1, 0)
+
+
+func _soltar(b: Borracha) -> void:
+	b.set_physics_process(true)
+	b.controlavel = true
+	caneta.automatica = false
+	_carregando = false
+
+
+func _chao_seguro(x: float) -> Vector3:
+	var tx := clampf(x, PAREDES[0] + 1.0, X_FIM - 1.0)
+	var q := PhysicsRayQueryParameters3D.create(Vector3(tx, 11.5, 0), Vector3(tx, -5.0, 0), 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit and hit.position.y < 11.0:
+		return hit.position + Vector3(0, 0.05, 0)
+	return CHECKPOINTS[checkpoint_i]  # embaixo é buraco
+
+
+## Quanta tinta cabe na fita com as estrelas de tinta pegas até agora.
+func capacidade() -> float:
+	return Caneta.TINTA_MAX + TINTA_POR_PAR * floorf(estrelas_tinta / 2.0)
+
+
+func _abrir_grade() -> void:
+	var g := grade
+	grade = null
+	g.collision_layer = 0
+	Musica.sfx("poof")
+	var tw := create_tween()
+	tw.tween_property(g, "scale", Vector3(1.0, 0.01, 1.0), 0.5)
+	tw.tween_callback(g.queue_free)
+
+
+func _terminar() -> void:
+	fim = true
+	caneta.terminar()
+	borracha.controlavel = false
+	borracha.mover_auto = 0.0
+	hud.definir_dica("", "")
+	Musica.tocar(Musica.Estado.VITORIA)
+	# o Boi bravo volta manso e vira amigo: pede desculpa e brincam juntos no fim do sonho
+	var boi := Apontador.new()
+	boi.main = self
+	add_child(boi)
+	boi.global_position = borracha.global_position + Vector3(2.2, 1.2, 0)
+	boi.m.rosto.padrao = "feliz"
+	boi.m.rosto.expressar("feliz")
+	boi.falar(Tema.TEXTOS.boi_amigo, 3.5)
+	await get_tree().create_timer(3.6).timeout  # o fim aparece depois da fala (senão cobre ela)
+	hud.centro = Tema.TEXTOS.fim
+	hud.centro_sub = Tema.TEXTOS.fim_sub
+	for i in 3:
+		borracha.velocity.y = 9.0
+		await get_tree().create_timer(0.7).timeout
+
+
+# ---------------------------------------------------------------- começo
+
+## O jogo começa direto (a abertura é o vídeo, antes de main.tscn).
+func _comecar() -> void:
+	borracha.dir = 1
+	borracha.controlavel = true
+	em_jogo = true
+	_salvar()
+	Musica.tocar(Musica.Estado.EXPLORAR)
+	hud.cartaz_tinta()
+	_fua_do_boi()
+
+
+## O fuá: o Boi passa correndo na frente do Chapéu, derruba as bandeirolas e espalha fita pra todo lado.
+## O jogador já pode andar enquanto isso; a Mestra das Pastorinhas grita o que aconteceu.
+func _fua_do_boi() -> void:
+	var boi := Apontador.new()
+	boi.main = self
+	add_child(boi)
+	boi.correr(Vector3(-5.0, 0.05, 0.3), Vector3(16.0, 0.05, 0.3), 2.6)
+	Musica.sfx("risada", 0.0)
+	hud.dica_temporaria("inicio_fua", "", 5.5)
+	var tw := create_tween()
+	tw.tween_interval(0.9)
+	tw.tween_callback(func():
+		Musica.sfx("poof", 0.0)
+		for i in 18:  # fitinhas voando
+			var f := Modelos.caixa(Vector3(0.06, 0.25, 0.01), Tema.FITAS.pick_random())
+			add_child(f)
+			f.global_position = Vector3(1.0 + randf_range(-2, 2), 3.8, 0.2)
+			var fim := f.global_position + Vector3(randf_range(-3, 6), randf_range(-1, 3), 0)
+			var tf := f.create_tween()
+			tf.tween_property(f, "global_position", fim, 0.9).set_ease(Tween.EASE_OUT)
+			tf.parallel().tween_property(f, "rotation", Vector3(randf() * 6, randf() * 6, randf() * 9), 0.9)
+			tf.tween_property(f, "global_position:y", -1.5, 1.2).set_ease(Tween.EASE_IN)
+			tf.tween_callback(f.queue_free))
+	tw.tween_property(bandeirolas, "rotation:z", -0.5, 0.3).set_trans(Tween.TRANS_BACK)
+	tw.parallel().tween_property(bandeirolas, "position:y", 2.6, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+# ---------------------------------------------------------------- testes visuais
+
+## Tira um print da tela e fecha: godot -- --captura=C:/x.png [--x=40] [--espera=2] [--sacar]
+## [--tinta=N] [--perto] (close na caneta, sem HUD) [--cabeca [--sugar]] (desenho na cabeça; sugado) [--empurrar] (empurrando uma caixa)
+func _capturar(caminho: String, espera: float) -> void:
+	if _args.has("tinta"):
+		caneta.tinta = float(_args.tinta)
+	if _args.has("cabeca") or _args.has("empurrar"):
+		await get_tree().create_timer(0.6).timeout
+		var p := borracha.global_position
+		if _args.has("cabeca"):
+			criar_traco(PackedVector3Array([p + Vector3(-0.5, 1.6, 0), p + Vector3(0.5, 1.6, 0)]))
+			if _args.has("sugar"):  # print das bolhas de tinta voltando pra fita
+				await get_tree().create_timer(1.0).timeout
+				caneta.sugar_traco(get_tree().get_nodes_in_group("traco")[-1])
+		else:
+			criar_traco(PackedVector3Array([p + Vector3(0.7, 0.1, 0), p + Vector3(1.5, 0.1, 0), p + Vector3(1.5, 0.9, 0),
+				p + Vector3(0.7, 0.9, 0), p + Vector3(0.7, 0.1, 0)]))
+			Input.action_press("direita")
+			Input.action_press("empurrar")
+	await get_tree().create_timer(espera).timeout
+	if _args.has("perto"):
+		set_process(false)
+		hud.visible = false
+		camera.fov = 9.0
+		camera.global_position = caneta.global_position + Vector3(0, 0, 20)
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(caminho)
+	get_tree().quit()

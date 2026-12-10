@@ -1,0 +1,6 @@
+# cache do Godot (ele recria sozinho ao abrir)
+.godot/
+# cópias de segurança locais e arquivos temporários do Blender
+backups/
+*.blend1
+*.tmp

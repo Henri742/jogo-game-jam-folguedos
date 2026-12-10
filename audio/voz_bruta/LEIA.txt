@@ -1,0 +1,2 @@
+Ponha aqui as gravações cruas (quarto_1.wav, quarto_2b.m4a...) e rode tools\limpar_voz.ps1.
+O Godot ignora esta pasta (.gdignore); as limpas vão pra audio/voz/.
