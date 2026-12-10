@@ -23,8 +23,10 @@ um **subchefe** (Siri-Rei, Calango-Rei) que tranca a arena e solta uma medalha. 
 - **Lojinha da Mestra** (placa "LOJINHA") (uma no meio da Lagoa, outra no Sertão; ↑ na porta): lojinha de roupas e banca de cordel
   (pagas com espelhinhos; cordel é mais barato) e carretel de fita (1 medalha cada, cabe +50 de fita).
   Os cordéis comprados abrem num leitor com capa e páginas (`cordeis/`, fontes e domínio público em `cordeis/FONTES.md`).
-- **Medalhas** são raras (a Mestra avisa logo no começo): saem dos subchefes e de lugares secretos lá no alto (umas fitinhas penduradas entregam), onde um
-  quebra-cabeça pede pra arrumar o varal de bandeirinhas nas cores do estandarte do folguedo (golpe troca a cor).
+- **Medalhas** são raras (a Mestra avisa logo no começo): saem dos subchefes e de lugares secretos lá no alto (umas fitinhas penduradas entregam), , cada um com um
+  quebra-cabeça diferente (`scripts/enigma.gd`, tudo no bastão): **zabumba do coco** na Lagoa (escuta o ritmo e repete
+  nos tambores numerados), **candeeiros de São João** no Sertão (bater vira o candeeiro e os vizinhos; acender todos)
+  e **carrancas** no Velho Chico (bater gira ela e a da direita; todas olhando pro rio).
 - As Pastorinhas ficam paradas no mapa (Mestra no arraial, Contramestra perto da casinha). As dicas só aparecem no
   começo, cada uma uma vez.
 - Perder: o Chapéu pula de susto, rodopia, espalha fitinha e fica com estrelinhas na cabeça; a tela fecha num círculo nele.
@@ -36,7 +38,7 @@ um **subchefe** (Siri-Rei, Calango-Rei) que tranca a arena e solta uma medalha. 
   investe; tromba na porteira e fica tonto — é a hora do bastão. 8 golpes amansam o Boi. A cada duas investidas ele
   acorda um calango; com metade da vida corre mais. O Boi muge quando fala (`sfx_mugido`).
 - **Acessibilidade** (menu de pausa): sem tremer a tela, sem perder vida, jogo mais lento, dicas mais longas e
-  símbolos nas bandeirinhas (pra quem não distingue cor). Filtro de **daltonismo** (protanopia, deuteranopia, tritanopia) na tela toda
+  **legendas de som** (cada som vira uma caixinha de texto embaixo à esquerda: `Tema.LEGENDAS`, sinal `Musica.tocou`). Filtro de **daltonismo** (protanopia, deuteranopia, tritanopia) na tela toda
   (`DALTON_SHADER` em `main.gd`). Salvo em `user://acessibilidade.cfg` (`scripts/acess.gd`).
 - A fita é de uma cor só (muda a cada fita), uma tira lisa só com brilho de cetim (`Modelos.mat_fita`, `Modelos.fita_lisa`). Na fita encantada (Q) saem
   fitinhas coloridas balançando do laço.

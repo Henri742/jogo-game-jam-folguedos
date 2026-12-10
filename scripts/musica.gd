@@ -4,6 +4,8 @@ extends Node
 
 enum Estado { NADA, INTRO, EXPLORAR, LUTA, MORTE, VITORIA, CHEFE }
 
+signal tocou(nome: String)  # todo som e troca de música: o HUD mostra a legenda (Acess.legendas)
+
 const CAMADAS := ["base", "ritmo", "melodia", "luta_ritmo", "luta_baixo"]
 const MIX := {
 	Estado.INTRO: [0.0, -80.0, -2.0, -80.0, -80.0],
@@ -75,6 +77,7 @@ func tocar(novo: int) -> void:
 	if novo == estado:
 		return
 	estado = novo
+	tocou.emit("musica_%s" % Estado.keys()[novo].to_lower())
 	if _tween:
 		_tween.kill()
 	_tween = create_tween().set_parallel()
@@ -118,10 +121,25 @@ func _volume(db: float, i: int) -> void:
 	sync.set_sync_stream_volume(i, db)
 
 
+## Som num tom fixo (zabumba grave/aguda); a legenda usa `legenda` em vez do nome do arquivo.
+func sfx_tom(nome: String, tom: float, legenda: String) -> void:
+	var s := _carregar("sfx_" + nome)
+	if s == null:
+		return
+	tocou.emit(legenda)
+	for p in _efeitos:
+		if not p.playing:
+			p.stream = s
+			p.pitch_scale = tom
+			p.play()
+			return
+
+
 func sfx(nome: String, variacao := 0.08) -> void:
 	var s := _carregar("sfx_" + nome)
 	if s == null:
 		return
+	tocou.emit(nome)
 	for p in _efeitos:
 		if not p.playing:
 			p.stream = s

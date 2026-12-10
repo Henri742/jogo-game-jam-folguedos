@@ -48,6 +48,16 @@ const QUEM_FALA := {
 }
 const COR_FALA := {"Narrador": Color(0.75, 0.85, 1.0), "Mestra": Color(1.0, 0.55, 0.55)}
 
+## Legenda de cada som (Acess.legendas); som sem entrada aqui não ganha legenda (clique de menu, risco da fita).
+const LEGENDAS := {
+	"pulo": "♪ pulo", "pouso": "♪ tum (pisão)", "golpe": "♪ vush (bastão)", "acerto": "♪ pá! (acertou)",
+	"dano": "♪ ai! (perdeu coração)", "poof": "♪ puf!", "checkpoint": "♪ tlim!", "brilho": "♪ brilho (pegou espelhinho)",
+	"refil": "♪ fita enchendo", "sem_tinta": "♪ acabou a fita!", "crac": "♪ CRAC!",
+	"mugido": "♪ MUUU (o Boi)", "mugido_curto": "♪ mu! (o Boi)", "zabumba": "♪ tum-tum (zabumba)",
+	"musica_luta": "♫ música de briga", "musica_chefe": "♫ música tensa: o Boi!", "musica_explorar": "♫ baião",
+	"musica_morte": "♫ música triste", "musica_vitoria": "♫ música de festa",
+}
+
 const TEXTOS := {
 	"dica_andar": "Oxe, Chapéu! Bora atrás do Boi, anda!",
 	"casa_nome": "LOJINHA DA MESTRA",
@@ -62,7 +72,9 @@ const TEXTOS := {
 	"carretel_sem_medalha": "Carretel é só por medalha! Dizem que tem umas escondidas lá no alto...",
 	"carretel_comprou": "Eita, que carretel bonito! Agora cabe mais fita!",
 	"carretel_acabou": "Acabou o carretel da banca, meu filho!",
-	"cordao_placa": "Arruma o cordão como no estandarte!",
+	"enigma_zabumba": "Escuta a zabumba e repete o ritmo!",
+	"enigma_candeeiro": "Acende todos os candeeiros de São João!",
+	"enigma_carranca": "Vira as carrancas pro rio!",
 	"dica_medalhas_inicio": "Ói, Chapéu: o Boi espalhou as medalhas de ouro da festa! Quando vir fitinha pendurada lá no alto, estica uma escada de fita e sobe. Os bichos grandes também guardam uma!",
 	"dica_medalha": "Uma medalha! Leva na lojinha da Mestra que ela troca por um carretel de fita.",
 	"loja_ola": "Entra, Chapéu! Tem roupa de folguedo, cordel novinho e carretel de fita!",

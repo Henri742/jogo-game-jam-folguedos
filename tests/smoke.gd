@@ -236,13 +236,28 @@ func _ready() -> void:
 	while main.estrelas < 5:
 		main.pegar(livres.pop_front())
 	checar(main.estrelas == 5 and c.tinta_max == Caneta.TINTA_MAX, "estrelinhas não mudam a tinta")
-	# quebra-cabeça do cordão dá medalha; medalha compra carretel na casinha
-	var q: Cordao = main.find_children("*", "Cordao", true, false)[0]
-	var n0: int = main.coletaveis.size()
-	for i in q.alvo.size():
-		while q.atual[i] != q.alvo[i]:
-			q._bateu(i)
-	checar(q.feito and main.coletaveis.size() == n0 + 1 and main.coletaveis[-1].tipo == "medalha", "cordão certo solta a medalha")
+	# quebra-cabeças escondidos dão medalha; medalha compra carretel na casinha
+	var qs: Array = main.find_children("*", "Enigma", true, false)
+	checar(qs.map(func(e): return e.tipo) == ["zabumba", "candeeiro", "carranca"], "um quebra-cabeça diferente por mapa")
+	var zab: Enigma = qs[0]
+	zab._bateu(1)  # errado: volta pro começo do ritmo
+	checar(zab.estado[0] == 0 and not zab.feito, "zabumba: batida fora do ritmo recomeça")
+	for i in Enigma.RITMO:
+		zab._bateu(i)
+	var luz: Enigma = qs[1]
+	for i in [0, 1, 2]:  # aceso-apagado-aceso-apagado: bater nos 3 primeiros acende tudo
+		luz._bateu(i)
+	checar(luz.feito, "candeeiros: todos acesos")
+	var car: Enigma = qs[2]
+	for i in car.estado.size():  # da esquerda pra direita: gira até olhar pro rio
+		while car.estado[i] != 0:
+			car._bateu(i)
+	checar(car.feito, "carrancas: todas olhando pro rio")
+	var n0: int = main.coletaveis.size() - 3
+	checar(zab.feito and main.coletaveis[n0].tipo == "medalha", "ritmo certo da zabumba solta a medalha")
+	for k in 2:  # só a da zabumba fica: o resto do teste conta medalha
+		var med: Coletavel = main.coletaveis.pop_back()
+		med.queue_free()
 	checar(not main.loja.comprar_carretel(), "sem medalha não leva carretel")
 	main.pegar(main.coletaveis[-1])
 	checar(main.medalhas == 1, "pega a medalha")

@@ -101,8 +101,8 @@ const ESTRELAS := [
 ]
 # carretel: só se compra na casinha, 1 medalha cada; medalha sai dos quebra-cabeças escondidos (SEGREDOS) e dos subchefes
 const TINTA_POR_CARRETEL := 20.0  # Caneta.TINTA_TETO = TINTA_MAX + Loja.CARRETEIS * isto
-## Lugares secretos lá no alto (fora da tela; umas fitinhas penduradas entregam): [x0, x1, topo, cores do estandarte]
-const SEGREDOS := [[43.6, 48.4, 8.6, [0, 1, 0, 1]], [249.6, 255.4, 9.0, [2, 3, 0, 1, 2]], [338.6, 343.4, 8.6, [3, 1, 2, 0]]]
+## Lugares secretos lá no alto (fora da tela; umas fitinhas penduradas entregam): [x0, x1, topo, tipo do Enigma]
+const SEGREDOS := [[43.6, 48.4, 8.6, "zabumba"], [249.6, 255.4, 9.0, "candeeiro"], [338.6, 343.4, 8.6, "carranca"]]
 ## Casinhas da Mestra (lojinha de roupa, cordel e carretel), em canto sem bicho; ↑ na porta entra.
 const CASAS := [Vector3(29.6, 2.4, 0), Vector3(166.5, 2.4, 0), Vector3(333.4, 2.4, 0)]
 # tubinhos de tinta perto de onde precisa desenhar: nunca fica sem tinta pra seguir
@@ -333,8 +333,8 @@ func _estandarte(i: int) -> void:
 ## Plataforma escondida no alto com o varal-quebra-cabeça; resolvido, desce uma medalha.
 func _segredo(sg: Array) -> void:
 	_bloco(sg[0], sg[1], sg[2], sg[2] - 0.4)
-	var q := Cordao.new()
-	q.alvo = sg[3]
+	var q := Enigma.new()
+	q.tipo = sg[3]
 	q.position = Vector3(sg[0] + 0.6, sg[2], -0.1)
 	add_child(q)
 	for i in 5:  # fitinhas penduradas: a única pista lá de baixo
@@ -1375,6 +1375,11 @@ func _capturar(caminho: String, espera: float) -> void:
 			loja.pagina = int(_args.ler) if _args.ler != "" else 0
 		elif _args.loja != "":
 			loja.banca = int(_args.loja)
+	if _args.has("legendas"):  # prévia das legendas de som
+		Acess.legendas = true
+		Musica.sfx("pulo")
+		Musica.sfx("brilho")
+		Musica.sfx("mugido")
 	if _args.has("dalton"):  # prévia do filtro de daltonismo
 		Acess.daltonismo = int(_args.dalton)
 	if _args.has("morte"):

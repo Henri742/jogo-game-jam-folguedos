@@ -53,6 +53,7 @@ func _ready() -> void:
 	tela.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tela.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tela.draw.connect(_desenhar)
+	Musica.tocou.connect(_legenda_som)
 	add_child(tela)
 	_criar_menu()
 	_criar_popup()
@@ -148,7 +149,35 @@ func _conteudo() -> Array:
 	return [dica_txt, dica_acao, false]
 
 
+var _legendas: Array = []  # [texto, segundos restantes], a mais nova no fim
+
+
+func _legenda_som(nome: String) -> void:
+	if not Acess.legendas or not Tema.LEGENDAS.has(nome):
+		return
+	var txt: String = Tema.LEGENDAS[nome]
+	_legendas = _legendas.filter(func(l): return l[0] != txt)  # o mesmo som não empilha
+	_legendas.append([txt, 1.6])
+	if _legendas.size() > 4:
+		_legendas.pop_front()
+
+
+## Legendas dos sons: embaixo à esquerda, caixinha escura, somem sozinhas.
+func _desenhar_legendas() -> void:
+	var y := 500.0 if boi_fala != "" and t < _boi_ate else 690.0  # sobe quando o balão do Boi está embaixo
+	for i in range(_legendas.size() - 1, -1, -1):
+		var l: Array = _legendas[i]
+		l[1] -= get_process_delta_time()
+		var a := clampf(l[1] / 0.4, 0.0, 1.0)
+		var w := fonte.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		Icones.caixa(tela, Rect2(24, y - 30, w + 28, 40), Color(0.05, 0.05, 0.08, 0.8 * a), Color(1, 0.85, 0.4, a), 10, 2.0)
+		tela.draw_string(fonte, Vector2(38, y - 2), l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 0.97, 0.88, a))
+		y -= 48.0
+	_legendas = _legendas.filter(func(l): return l[1] > 0.0)
+
+
 func _desenhar() -> void:
+	_desenhar_legendas()
 	var tipo := Controles.tipo
 	# corações
 	for i in 3:

@@ -7,16 +7,15 @@ const OPCOES := [
 	["sem_dano", "Modo ajuda: bicho não tira coração"],
 	["lento", "Jogo mais devagar (75%)"],
 	["dicas_longas", "Dicas ficam mais tempo na tela"],
-	["simbolos", "Símbolos nas cores do quebra-cabeça"],
+	["legendas", "Legendas dos sons na tela"],
 ]
 const DALTONISMO := ["Daltonismo: desligado", "Protanopia (vermelho)", "Deuteranopia (verde)", "Tritanopia (azul)"]
-const SIMBOLOS := ["●", "▲", "■", "★"]  # um por cor do Cordao (vermelho, azul, amarelo, verde)
 
 static var tremor := true
 static var sem_dano := false
 static var lento := false
 static var dicas_longas := false
-static var simbolos := false
+static var legendas := false
 static var daltonismo := 0  # índice em DALTONISMO; o filtro de tela fica em main (_filtro_cor)
 static var _carregado := false
 
@@ -39,7 +38,7 @@ static func obter(nome: String) -> bool:
 		"sem_dano": return sem_dano
 		"lento": return lento
 		"dicas_longas": return dicas_longas
-		_: return simbolos
+		_: return legendas
 
 
 static func definir(nome: String, valor: bool, gravar := true) -> void:
@@ -48,7 +47,7 @@ static func definir(nome: String, valor: bool, gravar := true) -> void:
 		"sem_dano": sem_dano = valor
 		"lento": lento = valor
 		"dicas_longas": dicas_longas = valor
-		_: simbolos = valor
+		_: legendas = valor
 	Engine.time_scale = velocidade()
 	if gravar:
 		var cf := ConfigFile.new()
