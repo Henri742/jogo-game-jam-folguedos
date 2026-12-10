@@ -169,4 +169,4 @@ func _comecar() -> void:
 	var tw := create_tween()
 	tw.tween_property(veu, "color:a", 1.0, 0.6)
 	tw.parallel().tween_property(musica, "volume_db", -40.0, 0.6)
-	tw.tween_callback(func(): get_tree().change_scene_to_file("res://main.tscn"))
+	tw.tween_callback(func(): get_tree().change_scene_to_file("res://abertura.tscn"))  # vídeo 3D da festa, pulável

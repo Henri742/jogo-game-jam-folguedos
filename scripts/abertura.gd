@@ -1,7 +1,7 @@
 extends Node
-## Abertura: vídeo toon renderizado no Blender (arte/gerar_abertura.py → arte/abertura.ogv).
-## Ruthe desenha (e mancha a folha com a caneta) e cochila; no sonho, a Borracha e o Apontador brigam pelo lápis, ele parte ao meio
-## e os dois pulam pra dentro do caderno → main.tscn.
+## Abertura: vídeo 3D renderizado no Blender (arte/gerar_abertura_festa.py → arte/abertura.ogv).
+## Arraial de São João: o Boi dança com o Chapéu, um foguete estoura, o Boi se espanta e foge derrubando a barraca;
+## a Mestra manda o Chapéu atrás dele → main.tscn.
 ## Legendas (Tema.TEXTOS) e sons (Musica.sfx) entram nos segundos de arte/abertura_tempos.json,
 ## que o mesmo script do Blender gera junto com o vídeo.
 

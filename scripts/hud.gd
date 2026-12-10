@@ -197,8 +197,12 @@ func _desenhar() -> void:
 		tela.draw_multiline_string(fonte, r.position + Vector2(30, 68), boi_fala, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 60, 34, 3, Tema.CONTORNO)
 	# texto grande
 	if centro != "":
-		Icones.texto(tela, fonte, centro, Vector2(640, 300), 56, Tema.CONTORNO)
-		Icones.texto(tela, fonte, centro_sub, Vector2(640, 360), 28, Tema.TINTA)
+		# faixa de papel no alto, pra não tampar o Chapéu nem os bichos
+		var faixa := Rect2(340, 18, 600, 120 if centro_sub != "" else 80)
+		tela.draw_rect(faixa.grow(5), Tema.CONTORNO)
+		tela.draw_rect(faixa, Color(0.98, 0.95, 0.86))
+		Icones.texto(tela, fonte, centro, Vector2(640, 78), 52, Tema.CONTORNO)
+		Icones.texto(tela, fonte, centro_sub, Vector2(640, 120), 26, Tema.TINTA)
 
 
 ## Estrelinha amarela de 5 pontas com contorno.

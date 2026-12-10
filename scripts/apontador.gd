@@ -79,8 +79,9 @@ func _pausa(s: float) -> void:
 
 func falar(texto: String, segundos := 2.0) -> void:
 	fala.text = texto
-	if main and main.hud:  # o balão vai pro HUD, grande e na frente de tudo
-		main.hud.falar_boi(texto, segundos)
+	if main and main.hud:  # o balão vai pro HUD, grande e na frente de tudo; Boi longe da tela não fala
+		if absf(global_position.x - main.borracha.global_position.x) < 14.0:
+			main.hud.falar_boi(texto, segundos)
 	else:
 		_fala_t = segundos
 	Musica.sfx("mugido" if texto.length() > 20 else "mugido_curto", 0.06)

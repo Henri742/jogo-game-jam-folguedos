@@ -57,7 +57,7 @@ func _ready() -> void:
 	visual.add_child(_desenho)
 	if tipo.ends_with("_rei"):  # coroinha de papel em cima do subchefe
 		var coroa := Modelos.caixa(Vector3(0.6, 0.25, 0.02), Color(0.97, 0.78, 0.12))
-		coroa.position = Vector3(0, caixa.y + 0.15, 0.05)
+		coroa.position = Vector3(0, caixa.y * 0.8, -0.05)  # atrás do desenho: só a ponta aparece acima da cabeça
 		visual.add_child(coroa)
 	_alto = position.y
 	_x0 = position.x

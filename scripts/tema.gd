@@ -42,17 +42,11 @@ static func fita() -> Color:
 	_fita += 1
 	return FITAS[_fita % FITAS.size()]
 
-## Quem fala cada legenda da abertura (sem nome = som, como o CRAC). A cor do nome vem de COR_FALA.
+## Quem fala cada legenda da abertura. A cor do nome vem de COR_FALA.
 const QUEM_FALA := {
-	"quarto_1": "Narrador", "quarto_2": "Narrador", "quarto_2b": "Narrador", "quarto_2d": "Narrador",
-	"quarto_3": "Narrador", "quarto_5b": "Narrador", "quarto_7": "Narrador",
-	"quarto_1a": "Ruthe", "quarto_1b": "Ruthe", "quarto_1e": "Ruthe", "quarto_1c": "Ruthe", "quarto_1d": "Ruthe", "quarto_1f": "Ruthe",
-	"quarto_2c": "Ruthe", "quarto_3b": "Borracha", "quarto_6": "Borracha", "quarto_3c": "Apontador", "quarto_5": "Apontador",
+	"abertura_1": "Narrador", "abertura_2": "Narrador", "abertura_3": "Narrador", "abertura_4": "Mestra", "abertura_5": "Narrador",
 }
-const COR_FALA := {
-	"Narrador": Color(0.75, 0.85, 1.0), "Ruthe": Color(1.0, 0.6, 0.75),
-	"Borracha": Color(1.0, 0.45, 0.45), "Apontador": Color(0.75, 0.78, 0.82),
-}
+const COR_FALA := {"Narrador": Color(0.75, 0.85, 1.0), "Mestra": Color(1.0, 0.55, 0.55)}
 
 const TEXTOS := {
 	"dica_andar": "Oxe, Chapéu! Bora atrás do Boi, anda!",
@@ -125,25 +119,11 @@ const TEXTOS := {
 	"subchefe_sertao_sub": "o maior calango do Sertão quer briga",
 	"dica_subchefe": "Arretado! Caiu uma medalha: leva pra Mestra trocar por carretel!",
 	"pular_intro": "Pular",
-	# cena do quarto
-	"quarto_1": "Toda noite, a Ruthe desenhava no caderno até cair no sono...",
-	"quarto_1a": "Pronto! Agora é só passar a limpo...",
-	"quarto_1b": "Ops! Era a caneta, não o lápis!",
-	"quarto_1e": "Calma... a borracha resolve!",
-	"quarto_1c": "Ih... só espalhou a tinta!",
-	"quarto_1d": "Ah... deixa assim mesmo. Amanhã eu arrumo.",
-	"quarto_1f": "Aaaah... que sono...",
-	"quarto_2": "...e quando ela dormia, a imaginação dela acordava.",
-	"quarto_2b": "Naquela noite, as coisas da mesa ganharam vida.",
-	"quarto_2c": "Zzz... mais um desenho... zzz...",
-	"quarto_2d": "Primeiro acordou a Borracha. Depois... o Apontador.",
-	"quarto_3": "Um lápis! Um só, e dois querendo ele.",
-	"quarto_3b": "É meu!",
-	"quarto_3c": "Não, é MEU!",
-	"quarto_4": "CRAC!",
-	"quarto_5": "Hehehe! Fiquei com a ponta boa! Vou rabiscar esse caderno inteiro!",
-	"quarto_5b": "E lá se foi o Apontador, rabiscando tudo pelo caminho.",
-	"quarto_6": "Vem, PIC! Atrás dele!",
-	"quarto_7": "E foi assim que começou a aventura da Borracha.",
+	# abertura (vídeo do Blender)
+	"abertura_1": "Noite de São João no arraial da Lagoa: fogueira acesa, bandeirola no varal...",
+	"abertura_2": "...e no meio do terreiro, o Boi dançava com o Chapéu.",
+	"abertura_3": "Até que um foguete estourou bem pertinho dele!",
+	"abertura_4": "Oxe, o Boi se espantou! Chapéu, corre e traz ele de volta pra festa!",
+	"abertura_5": "E lá se foi o Chapéu atrás do Boi.",
 	"generico": "Controle genérico detectado.\nMostrar os botões de qual jeito?",
 }
