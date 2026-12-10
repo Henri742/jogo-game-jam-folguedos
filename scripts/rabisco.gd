@@ -40,6 +40,7 @@ var _x0 := 0.0
 
 func _ready() -> void:
 	add_to_group("rabisco")
+	acordado = not tipo.ends_with("_rei")  # subchefe dorme até o Chapéu entrar na arena dele
 	collision_layer = 8
 	collision_mask = 1 | 4
 	_dado = TIPOS[tipo]
@@ -70,6 +71,9 @@ func _ready() -> void:
 			visual.add_child(f)
 
 
+var acordado := true
+
+
 func _physics_process(delta: float) -> void:
 	if not vivo:
 		return
@@ -79,6 +83,10 @@ func _physics_process(delta: float) -> void:
 	var dx := b.global_position.x - global_position.x
 	if tipo == "morcego":
 		_voar(delta, b, dx)
+		return
+	if not acordado:
+		velocity = Vector3(0, velocity.y - 30.0 * delta, 0)
+		move_and_slide()
 		return
 	velocity.y -= 30.0 * delta
 	var perto: bool = absf(dx) < _dado[3] and absf(b.global_position.y - global_position.y) < 2.5 and b.estado != "morto"

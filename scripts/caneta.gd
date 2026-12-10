@@ -42,6 +42,7 @@ var _im_rascunho := ImmediateMesh.new()
 var _mat_rascunho := Modelos.mat_linha(Color(0.33, 0.33, 0.37, 0.75))
 var _tela_rascunho := CanvasLayer.new()
 var _ja_explicou := false
+var _im_fio := ImmediateMesh.new()  # fio de fita do chapéu até o laço: a fita sai do chapéu
 
 
 func _ready() -> void:
@@ -52,6 +53,10 @@ func _ready() -> void:
 	previa.mesh = im
 	previa.top_level = true
 	add_child(previa)
+	var fio := MeshInstance3D.new()
+	fio.mesh = _im_fio
+	fio.top_level = true
+	add_child(fio)
 	var mr := MeshInstance3D.new()
 	mr.mesh = _im_rascunho
 	mr.top_level = true
@@ -90,9 +95,26 @@ func _criar_halo() -> void:
 	add_child(halo)
 
 
+## Fio fininho e meio caído do topo do chapéu até o laço, na cor da próxima fita.
+func _fio() -> void:
+	var b = main.borracha if main else null
+	if b == null or not is_instance_valid(b) or b.estado == "morto" or not is_visible_in_tree():
+		_im_fio.clear_surfaces()
+		return
+	var a: Vector3 = b.global_position + Vector3(0, 1.0, 0.05)
+	var c := global_position
+	var cai := minf(0.6, a.distance_to(c) * 0.15)
+	var pts := PackedVector3Array()
+	for k in 9:
+		var u := k / 8.0
+		pts.append(a.lerp(c, u) - Vector3(0, sin(u * PI) * cai, 0))
+	Modelos.fita_lisa(_im_fio, pts, 0.035, mat_previa)
+
+
 func _process(delta_jogo: float) -> void:
 	var delta := delta_jogo / maxf(Engine.time_scale, 0.001)  # tempo real (o rascunho deixa o jogo lento)
 	_rascunho(delta)
+	_fio()
 	if rascunhando or passando:
 		_fitinhas(delta)
 	if not automatica:
@@ -181,7 +203,7 @@ func _continuar() -> void:
 		var a := pontos[pontos.size() - 1]
 		var d := cursor - a
 		var b := a + d.normalized() * minf(d.length(), 0.6)
-		var custo := (b - a).length() * CUSTO
+		var custo: float = (b - a).length() * main.custo_fita()
 		if custo > tinta:
 			_sem_tinta()
 			terminar()

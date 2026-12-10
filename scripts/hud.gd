@@ -36,6 +36,8 @@ var _cartaz := 0.0
 var _treme_estrela := 0.0
 var _voando: Array = []  # estrelinhas perdidas saindo do contador: [posição, velocidade, giro]
 var _revela := 0.0
+var morte := 0.0  # 0..1: "SE LASCOU!" no meio da tela, em letra de cordel
+var fonte_cordel: Font = load("res://arte/fontes/xilosa.ttf")
 var iris := 1.0  # 1 = tela aberta; fecha (0) num círculo em volta do Chapéu quando ele perde
 var _ditas := {}  # cada dica temporária aparece uma vez só
 var guia_tela := Vector2(70, 250)  # onde está (na tela) a cabeça da Pastorinha que fala: o balão aponta pra ela
@@ -203,6 +205,16 @@ func _desenhar() -> void:
 		tela.draw_rect(faixa, Color(0.98, 0.95, 0.86))
 		Icones.texto(tela, fonte, centro, Vector2(640, 78), 52, Tema.CONTORNO)
 		Icones.texto(tela, fonte, centro_sub, Vector2(640, 120), 26, Tema.TINTA)
+	if morte > 0.0:  # por cima de tudo, no preto da roda fechada
+		tela.draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, 0.75 * morte))
+		var titulo := Tema.TEXTOS.morte_titulo
+		var w := fonte_cordel.get_string_size(titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 130).x
+		var p := Vector2(640 - w / 2.0, 360)
+		tela.draw_string_outline(fonte_cordel, p, titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 130, 18, Color(0.1, 0.05, 0.02, morte))
+		tela.draw_string(fonte_cordel, p, titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 130, Color(0.98, 0.78, 0.15, morte))
+		var sub := Tema.TEXTOS.morte
+		var ws := fonte_cordel.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
+		tela.draw_string(fonte_cordel, Vector2(640 - ws / 2.0, 440), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(1, 0.96, 0.88, morte))
 
 
 ## Estrelinha amarela de 5 pontas com contorno.
@@ -398,6 +410,15 @@ func _criar_menu() -> void:
 		cb.add_theme_color_override("font_color", Tema.CONTORNO)
 		cb.toggled.connect(func(lig: bool): Acess.definir(o[0], lig))
 		v.add_child(cb)
+	var dalt := OptionButton.new()  # filtro de cor da tela inteira (Daltonize)
+	for nome in Acess.DALTONISMO:
+		dalt.add_item(nome)
+	dalt.selected = Acess.daltonismo
+	dalt.add_theme_font_size_override("font_size", 20)
+	dalt.item_selected.connect(func(i: int):
+		Acess.daltonismo = i
+		Acess.definir("tremor", Acess.tremor))  # regrava o arquivo
+	v.add_child(dalt)
 	_botao(v, "Voltar ao checkpoint", func():
 		pausar(false)
 		main.voltar_checkpoint())

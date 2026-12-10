@@ -9,6 +9,7 @@ render_mode specular_disabled;
 uniform vec4 papel : source_color;  // céu
 uniform vec4 pauta : source_color;  // mar (Lagoa) ou terra do cânion (Sertão), na parte de baixo da tela
 uniform float ondas = 1.0;          // 1 = ondinhas de mar, 0 = camadas de pedra
+uniform float horizonte = 1.6;      // y do mundo onde o céu encontra o mar/terra
 varying vec3 mundo;
 float acaso(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void vertex() {
@@ -16,7 +17,7 @@ void vertex() {
 }
 // xilogravura: céu chapado com marcas da goiva; embaixo, mar com ondinhas ou pedra em camadas
 void fragment() {
-	float baixo = smoothstep(0.6, 0.6 + fwidth(UV.y), UV.y);
+	float baixo = 1.0 - smoothstep(horizonte, horizonte + fwidth(mundo.y), mundo.y);
 	vec3 c = mix(papel.rgb, pauta.rgb, baixo);
 	float fy = mundo.y * 3.0 + 0.35 * sin(mundo.x * 0.6 + floor(mundo.y * 3.0));
 	vec2 cel = vec2(floor(mundo.x * 1.2 + acaso(vec2(floor(fy), 3.0)) * 7.0), floor(fy));
@@ -24,11 +25,11 @@ void fragment() {
 	float risco = (1.0 - smoothstep(0.035, 0.035 + fwidth(fy), d)) * step(0.62, acaso(cel));
 	c = mix(c, c * 0.8, risco * (1.0 - baixo));
 	float onda = abs(fract(mundo.x * 0.8 + 0.25 * sin(mundo.y * 9.0)) - 0.5);
-	float faixa = abs(fract(UV.y * 22.0) - 0.5);
-	float marca = mix(1.0 - smoothstep(0.06, 0.06 + fwidth(UV.y * 22.0), faixa),
-		(1.0 - smoothstep(0.05, 0.05 + fwidth(UV.y * 22.0), faixa)) * step(0.3, onda), ondas);
+	float faixa = abs(fract(mundo.y * 1.6) - 0.5);
+	float marca = mix(1.0 - smoothstep(0.06, 0.06 + fwidth(mundo.y * 1.6), faixa),
+		(1.0 - smoothstep(0.05, 0.05 + fwidth(mundo.y * 1.6), faixa)) * step(0.3, onda), ondas);
 	c = mix(c, c * 0.7 + vec3(0.25) * ondas, marca * baixo * 0.6);
-	c = mix(c, vec3(0.07), (1.0 - smoothstep(0.003, 0.003 + fwidth(UV.y), abs(UV.y - 0.6))));
+	c = mix(c, vec3(0.07), (1.0 - smoothstep(0.02, 0.02 + fwidth(mundo.y), abs(mundo.y - horizonte))));
 	float grao = acaso(floor(mundo.xy * 70.0));
 	ALBEDO = c * (0.97 + 0.03 * grao);
 }
@@ -157,6 +158,8 @@ var _cena_x := NAN
 var _cena_y := 3.6
 var _cena_tam := 8.5  # zoom da câmera na cena (menor = mais perto)
 var _festa: Array[Dictionary] = []  # barracas, fogueira e bandeirolas que o Boi derruba
+var _loja_vista := false
+var _decor: Array = []  # [sprite, x, y da base] do cenário de perto
 var _fundos: Array[Node3D] = []  # coisas de longe de cada mundo (presas à câmera)
 
 
@@ -166,6 +169,8 @@ func _ready() -> void:
 		_args[p[0]] = p[1] if p.size() > 1 else ""
 	_ambiente()
 	_montar_fase()
+	_assentar_cenario()
+	_filtro_cor()
 	borracha = Borracha.new()
 	borracha.main = self
 	add_child(borracha)
@@ -278,6 +283,15 @@ func _montar_fase() -> void:
 		var casa := Personagens.desenho("casinha", 0.013, Vector2(110, 196), 0.0)
 		casa.position += c + Vector3(0, 0, -0.45)
 		add_child(casa)
+		var placa := Label3D.new()  # letreiro da tabuleta, em letra de cordel
+		placa.text = Tema.TEXTOS.casa_placa
+		placa.font = load("res://arte/fontes/xilosa.ttf")
+		placa.font_size = 64
+		placa.pixel_size = 0.0042
+		placa.outline_size = 0
+		placa.modulate = Color(0.76, 0.28, 0.17)
+		placa.position = c + Vector3(0, 1.40, -0.38)
+		add_child(placa)
 		var l := Label3D.new()
 		l.text = Tema.TEXTOS.casa_entrar
 		l.font_size = 44
@@ -432,7 +446,9 @@ func _cenario() -> void:
 		var meio := tex.get_size() / 4.0
 		var s := Personagens.desenho(c[0], c[1], Vector2(meio.x, meio.y * 2.0), 0.0)
 		s.position += Vector3(c[2], c[3], -0.6)
+		s.modulate = Color(0.86, 0.86, 0.9)  # meio-fundo: um tom abaixo do mapa, que é onde se pisa
 		add_child(s)
+		_decor.append([s, c[2], c[3]])
 	# o arraial da festa no começo: o Boi derruba tudo na abertura
 	for f in [["barraca", 0.016, Vector2(80, 150), -19.0, -0.4], ["fogueira", 0.013, Vector2(50, 106), -14.5, -0.3],
 			["barraca", 0.016, Vector2(80, 150), -9.5, -0.4], ["bandeirolas", 0.02, Vector2(150, 0), -15.0, -0.5],
@@ -460,9 +476,62 @@ func _cenario() -> void:
 				pd.position = Vector3(x, -4.3, 0)
 				pd.modulate = Color(0.95, 0.75, 0.6)
 				f.add_child(pd)
+		for sp in f.get_children():  # bem longe: desbotado no céu, pra não parecer chão
+			sp.modulate = Color(sp.modulate.r, sp.modulate.g, sp.modulate.b, 0.5)
 		var sol := Personagens.desenho("sol", 0.012 if i == 0 else 0.016, Vector2(75, 75), 0.1)
 		sol.position = Vector3(5.0, 0.6 if i == 2 else 2.6, 0)  # no Velho Chico o sol já vai se pondo
 		f.add_child(sol)
+
+
+const DALTON_SHADER := """
+shader_type canvas_item;
+uniform sampler2D tela : hint_screen_texture, filter_linear;
+uniform int tipo = 0;  // 1 protanopia, 2 deuteranopia, 3 tritanopia
+// Daltonize: simula o que a pessoa não vê e joga essa diferença pros canais que ela enxerga
+void fragment() {
+	vec3 c = texture(tela, SCREEN_UV).rgb;
+	float L = 17.8824 * c.r + 43.5161 * c.g + 4.11935 * c.b;
+	float M = 3.45565 * c.r + 27.1554 * c.g + 3.86714 * c.b;
+	float S = 0.0299566 * c.r + 0.184309 * c.g + 1.46709 * c.b;
+	if (tipo == 1) { L = 2.02344 * M - 2.52581 * S; }
+	else if (tipo == 2) { M = 0.494207 * L + 1.24827 * S; }
+	else { S = -0.395913 * L + 0.801109 * M; }
+	vec3 sim = vec3(0.0809444479 * L - 0.130504409 * M + 0.116721066 * S,
+		-0.0102485335 * L + 0.0540193266 * M - 0.113614708 * S,
+		-0.000365296938 * L - 0.00412161469 * M + 0.693511405 * S);
+	vec3 e = c - sim;
+	COLOR = vec4(clamp(c + vec3(0.0, 0.7 * e.r + e.g, 0.7 * e.r + e.b), 0.0, 1.0), 1.0);
+}
+"""
+var _dalton: ColorRect
+
+
+## Filtro de daltonismo por cima de tudo (jogo, HUD e lojinha); liga pelo menu de pausa.
+func _filtro_cor() -> void:
+	var camada := CanvasLayer.new()
+	camada.layer = 100
+	add_child(camada)
+	_dalton = ColorRect.new()
+	_dalton.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dalton.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm := ShaderMaterial.new()
+	sm.shader = Shader.new()
+	sm.shader.code = DALTON_SHADER
+	_dalton.material = sm
+	camada.add_child(_dalton)
+
+
+## Cenário de perto pousa no chão que existe embaixo dele (as pedras flutuavam onde o chão era mais baixo);
+## em cima de buraco ou rio, some.
+func _assentar_cenario() -> void:
+	await get_tree().physics_frame
+	var espaco := get_world_3d().direct_space_state
+	for d in _decor:
+		var hit := espaco.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(d[1], 20, 0), Vector3(d[1], -7, 0), 1))
+		if hit.is_empty() or hit.position.y < -1.0:
+			d[0].visible = false
+		else:
+			d[0].position.y += hit.position.y - 0.3 - d[2]  # base um tiquinho abaixo da linha do chão
 
 
 func _tachinha(p: Vector3) -> void:
@@ -622,7 +691,19 @@ func criar_rabisco(p: Vector3, tipo := "") -> void:
 	add_child(r)
 
 
-func criar_traco(pontos: PackedVector3Array, custo := Caneta.CUSTO) -> void:
+## Poder do cordel i (Loja.PODERES) já comprado.
+func poder(i: int) -> bool:
+	return loja != null and loja.cordeis.has(i)
+
+
+## Fita gasta por metro (a Mandinga da Feiticeira corta pela metade).
+func custo_fita() -> float:
+	return Caneta.CUSTO * (0.5 if poder(3) else 1.0)
+
+
+func criar_traco(pontos: PackedVector3Array, custo := -1.0) -> void:
+	if custo < 0.0:
+		custo = custo_fita()
 	var t := Traco.new()
 	t.montar(pontos)
 	t.tinta = t.comprimento * custo  # a fita recupera exatamente o que foi gasto
@@ -651,6 +732,9 @@ static func _distancia_polilinha(p: Vector3, pontos: PackedVector3Array) -> floa
 
 func _process(delta: float) -> void:
 	_camera(delta)
+	if _dalton:
+		_dalton.visible = Acess.daltonismo > 0
+		(_dalton.material as ShaderMaterial).set_shader_parameter("tipo", Acess.daltonismo)
 	_guias_seguir(delta)
 	if not em_jogo or fim or loja.aberta or not is_nan(_cena_x):
 		return
@@ -688,6 +772,13 @@ func _process(delta: float) -> void:
 		_portas[i].visible = perto
 		if perto and Input.is_action_just_pressed("cima"):
 			loja.abrir()
+		elif i == 0 and not _loja_vista and absf(x - CASAS[0].x) < 1.0 and b.is_on_floor() and get_tree().current_scene == self:
+			_loja_vista = true  # primeira passada: a Mestra chama pra dentro e mostra a loja
+			b.global_position.x = CASAS[0].x
+			loja.abrir()
+			loja.banca = 1
+			loja.item = 0
+			loja._fala = Tema.TEXTOS.loja_primeira
 	# checkpoints
 	for i in range(checkpoint_i + 1, CHECKPOINTS.size()):
 		if x >= CHECKPOINTS[i].x and b.estado != "morto":
@@ -748,9 +839,11 @@ func _camera(delta_jogo: float) -> void:
 	for i in _fundos.size():  # o fundo de longe anda devagar (parallax) e troca com o mundo
 		_fundos[i].visible = Tema.MUNDOS[i] == w
 		_fundos[i].position.x = -fposmod(camera.global_position.x * 0.35, 24.0)
+		_fundos[i].position.y = -(camera.global_position.y - 3.0) * 0.9  # longe: sobe bem menos que o mapa
 	if b.estado == "morto":
 		return
 	camera.global_position = camera.global_position.lerp(alvo, minf(1.0, 4.0 * delta))
+	sm.set_shader_parameter("horizonte", 1.6 + (camera.global_position.y - 3.0) * 0.1)  # o horizonte quase não se mexe
 	if _tremor > 0.0:  # pisão do coco de roda
 		_tremor -= delta
 		if Acess.tremor:
@@ -783,9 +876,7 @@ func _subchefes(x: float) -> void:
 		if _sub_estado[i] == 0 and x >= sc[0] + 1.5 and x < sc[1]:
 			_sub_estado[i] = 1
 			_sub_entrada[i] = _portao(sc[0])
-			_tremor = 0.4
-			Musica.sfx("pouso", 0.0)
-			Musica.sfx("mugido_curto", 0.0)
+			_apresentar_sub(sc)
 			hud.centro = Tema.TEXTOS[sc[2]]
 			hud.centro_sub = Tema.TEXTOS[sc[2] + "_sub"]
 			get_tree().create_timer(2.5).timeout.connect(func():
@@ -804,6 +895,38 @@ func _subchefes(x: float) -> void:
 			_coletavel("medalha", Vector3(sc[1] - 3.0, 4.0, 0))
 			hud.dica_temporaria("dica_subchefe", "", 4.0)
 			_salvar()  # morrer depois daqui não ressuscita o bicho grande
+
+
+## A câmera vai até o bicho grande, ele dá um pulo com pisão e só então acorda e briga.
+func _apresentar_sub(sc: Array) -> void:
+	var rei: Rabisco = null
+	for r in get_tree().get_nodes_in_group("rabisco"):
+		if r.vivo and r.tipo.ends_with("_rei") and r.global_position.x > sc[0] and r.global_position.x < sc[1]:
+			rei = r
+	if rei == null:
+		return
+	var b := borracha
+	if get_tree().current_scene == self:  # nos testes acorda na hora
+		b.controlavel = false
+		b.velocity = Vector3.ZERO
+		_cena_x = rei.global_position.x
+		_cena_y = rei.global_position.y + 1.8
+		_cena_tam = 5.5
+		await get_tree().create_timer(0.7).timeout
+		if is_instance_valid(rei):
+			rei.velocity.y = 9.0
+		await get_tree().create_timer(0.6).timeout
+		_tremor = 0.4
+		Musica.sfx("pouso", 0.0)
+		Musica.sfx("mugido_curto", 0.0)
+		await get_tree().create_timer(0.9).timeout
+		_cena_x = NAN
+		_cena_tam = 8.5
+		_cena_y = 3.6
+		if is_instance_valid(b) and b.estado != "morto":
+			b.controlavel = true
+	if is_instance_valid(rei):
+		rei.acordado = true
 
 
 ## Jangada do Velho Chico: vai e volta por cima do rio; o Chapéu anda nela.
@@ -861,9 +984,9 @@ func morrer() -> void:
 	tw.tween_property(hud, "iris", 0.12, 0.6).set_ease(Tween.EASE_IN)
 	tw.tween_interval(0.5)
 	tw.tween_property(hud, "iris", 0.0, 0.25)
-	tw.tween_callback(func(): hud.centro = Tema.TEXTOS.morte)
-	await get_tree().create_timer(2.6).timeout
-	hud.centro = ""
+	tw.tween_property(hud, "morte", 1.0, 0.2)
+	await get_tree().create_timer(3.6).timeout  # "SE LASCOU!" fica ~1,5 s pra ler
+	hud.morte = 0.0
 	_reaparecer()
 	var abre := create_tween()
 	abre.tween_property(hud, "iris", 1.0, 0.6).set_ease(Tween.EASE_OUT)
@@ -1252,6 +1375,8 @@ func _capturar(caminho: String, espera: float) -> void:
 			loja.pagina = int(_args.ler) if _args.ler != "" else 0
 		elif _args.loja != "":
 			loja.banca = int(_args.loja)
+	if _args.has("dalton"):  # prévia do filtro de daltonismo
+		Acess.daltonismo = int(_args.dalton)
 	if _args.has("morte"):
 		await get_tree().create_timer(0.5).timeout
 		morrer()

@@ -14,10 +14,17 @@ const ROUPAS := [  # [nome, preço, cores (copa, faixa); [] = a de sempre]
 ]
 ## [título, autor, preço, capa (arte/2d), texto (cordeis/*.txt; "" = ainda não chegou na banca)]
 const CORDEIS := [
-	["A Chegada de Lampião no Inferno", "José Pacheco", 3, "capa_lampiao_inferno", "lampiao_inferno"],
-	["O Grande Debate de Lampião com São Pedro", "José Pacheco", 3, "capa_lampiao_sao_pedro", "debate_lampiao_sao_pedro"],
-	["A Intriga do Cachorro com o Gato", "José Pacheco", 3, "capa_cachorro_gato", "intriga_cachorro_gato"],
-	["Lampião e a Velha Feiticeira", "José Pacheco", 3, "capa_velha_feiticeira", "lampiao_velha_feiticeira"],
+	["A Chegada de Lampião no Inferno", "José Pacheco", 4, "capa_lampiao_inferno", "lampiao_inferno"],
+	["O Grande Debate de Lampião com São Pedro", "José Pacheco", 6, "capa_lampiao_sao_pedro", "debate_lampiao_sao_pedro"],
+	["A Intriga do Cachorro com o Gato", "José Pacheco", 6, "capa_cachorro_gato", "intriga_cachorro_gato"],
+	["Lampião e a Velha Feiticeira", "José Pacheco", 8, "capa_velha_feiticeira", "lampiao_velha_feiticeira"],
+]
+## Cada cordel lido dá um poder pra sempre (mesma ordem de CORDEIS); quem aplica é main.poder(i).
+const PODERES := [
+	["Brasa de Lampião", "o bastão pega fogo: alcança mais longe e bate dobrado"],
+	["Chave de São Pedro", "pulo no ar sempre, sem precisar de pé-de-vento"],
+	["Pulo do Gato", "o pulo fica bem mais alto"],
+	["Mandinga", "a fita do chapéu gasta a metade"],
 ]
 const CARRETEIS := 5  # quantos carretéis a banca tem (um por medalha escondida)
 const BANCAS := ["ROUPAS", "CORDÉIS", "CARRETEL"]
@@ -156,6 +163,7 @@ func comprar_cordel(i: int) -> bool:
 		main.gastar_estrelas(c[2])
 		cordeis[i] = true
 		Musica.sfx("checkpoint", 0.0)
+		_fala = Tema.TEXTOS.cordel_poder % PODERES[i][0]
 	var f := FileAccess.open("res://cordeis/%s.txt" % c[4], FileAccess.READ)
 	_estrofes = f.get_as_text().replace("\r", "").strip_edges().split("\n\n") if f else PackedStringArray()
 	lendo = i
@@ -242,6 +250,7 @@ func _carta_cordel(t: Control, r: Rect2, i: int) -> void:
 	var c: Array = CORDEIS[i]
 	var capa := Rect2(r.position + Vector2(14, 14), Vector2(r.size.x - 28, 190))
 	_capa(t, capa, i, 12)
+	t.draw_string(fonte, Vector2(r.position.x, r.end.y - 58), PODERES[i][0], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 19, Tema.VERMELHO)
 	var preco := "já é seu" if cordeis.has(i) else ("em breve" if c[4] == "" else "%d espelhinhos" % c[2])
 	t.draw_string(fonte, Vector2(r.position.x, r.end.y - 30), preco, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 20, Tema.TINTA)
 
@@ -275,7 +284,7 @@ func _carta_carretel(t: Control, r: Rect2) -> void:
 func _descricao() -> String:
 	match banca:
 		0: return ROUPAS[item][0]
-		1: return "%s — %s" % [CORDEIS[item][0], CORDEIS[item][1]]
+		1: return "PODER: %s — %s" % [PODERES[item][0], PODERES[item][1]]
 	return Tema.TEXTOS.carretel_desc
 
 

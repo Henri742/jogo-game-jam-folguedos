@@ -249,8 +249,10 @@ func _ready() -> void:
 	checar(main.loja.comprar_carretel() and main.medalhas == 0, "medalha vira carretel")
 	await espera(0.8)
 	checar(c.tinta_max == Caneta.TINTA_MAX + main.TINTA_POR_CARRETEL and c.tinta == c.tinta_max, "carretel: cabe mais e enche (%.0f)" % c.tinta_max)
-	main.estrelas = 5
-	checar(main.loja.comprar_cordel(0) and main.estrelas == 2 and main.loja._estrofes.size() == 31, "cordel custa menos que roupa e abre pra ler")
+	main.estrelas = 6
+	checar(not main.poder(0) and main.loja.comprar_cordel(0) and main.estrelas == 2 and main.loja._estrofes.size() == 31, "cordel se compra e abre pra ler")
+	checar(main.poder(0), "cordel lido dá o poder dele")
+	main.loja.cordeis.erase(0)  # o resto do teste conta com o golpe normal
 	var textos := 0
 	for cd in Loja.CORDEIS:
 		if FileAccess.file_exists("res://cordeis/%s.txt" % cd[4]):
@@ -314,7 +316,7 @@ func _ready() -> void:
 	main.pegar(depois[1])
 	checar(main.estrelas == salvas + 2, "pegou mais 2 depois do checkpoint")
 	main.morrer()
-	await espera(2.7)
+	await espera(3.7)
 	checar(main.hud._voando.size() == 2, "as 2 estrelinhas perdidas saem voando do contador do HUD")
 	await espera(0.3)
 	checar(b.estado == "normal" and main.vidas == 3 and c.tinta == c.tinta_max, "morre e volta ao checkpoint cheio")

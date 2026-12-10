@@ -9,5 +9,4 @@
 <path d="M54 112 L54 146 M166 112 L166 146" stroke="#111" stroke-width="3"/>
 <path d="M30 112 L36 112 L36 146 L30 146 Z M72 112 L78 112 L78 146 L72 146 Z M142 112 L148 112 L148 146 L142 146 Z M184 112 L190 112 L190 146 L184 146 Z" fill="#1d9a4c" stroke="#111" stroke-width="2"/>
 <path d="M60 76 L160 76 L160 100 L60 100 Z" fill="#f6d47a" stroke="#111" stroke-width="3.5"/>
-<path d="M66 96 L74 82 L82 96 M88 96 L88 82 L96 82 M102 96 L102 82 Q112 89 102 89 M118 96 L118 82 M126 96 L134 82 L142 96 M148 82 L148 96 L156 96" fill="none" stroke="#c2472b" stroke-width="2.5"/>
 </svg>

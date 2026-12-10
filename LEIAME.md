@@ -10,7 +10,17 @@ um **subchefe** (Siri-Rei, Calango-Rei) que tranca a arena e solta uma medalha. 
   um laço que voa (segue o mouse). A barra listrada no HUD é quanta fita ainda tem no chapéu.
 - **Abertura**: antes de jogar, a câmera mostra o arraial em festa (barracas, fogueira, bandeirolas) e o Boi atravessa
   derrubando tudo; os destroços ficam no chão. Qualquer botão acelera a cena.
-- **Casinha da Mestra** (uma no meio da Lagoa, outra no Sertão; ↑ na porta): lojinha de roupas e banca de cordel
+- **Poder de cordel** (`Loja.PODERES`, aplicado por `main.poder(i)`): Lampião no Inferno → Brasa de Lampião (bastão
+  alcança mais e bate dobrado); Debate com São Pedro → Chave de São Pedro (pulo no ar sempre); Cachorro com o Gato →
+  Pulo do Gato (pulo mais alto); Velha Feiticeira → Mandinga (fita gasta a metade). Na 1ª passada pela porta a
+  Mestra chama o Chapéu pra dentro (loja aberta na banca de cordel).
+- Um fio fino de fita liga o topo do chapéu ao laço: a fita sai do chapéu.
+- Morte: "SE LASCOU!" no meio da tela em fonte **Xilosa** (Atila Milanio, dafont, `arte/fontes/xilosa.ttf`).
+  **Licença: grátis só pra uso pessoal** — antes de vender/publicar, peça licença ao autor ou troque a fonte.
+- Fundo em camadas: o horizonte e o fundo de longe ficam presos ao mundo (não sobem quando o Chapéu pula), o de
+  longe é desbotado; o cenário de perto pousa no chão de verdade (`_assentar_cenario`).
+- Subchefes dormem até o Chapéu entrar na arena; aí a câmera mostra o bicho, ele dá um pisão e acorda.
+- **Lojinha da Mestra** (placa "LOJINHA") (uma no meio da Lagoa, outra no Sertão; ↑ na porta): lojinha de roupas e banca de cordel
   (pagas com espelhinhos; cordel é mais barato) e carretel de fita (1 medalha cada, cabe +50 de fita).
   Os cordéis comprados abrem num leitor com capa e páginas (`cordeis/`, fontes e domínio público em `cordeis/FONTES.md`).
 - **Medalhas** são raras (a Mestra avisa logo no começo): saem dos subchefes e de lugares secretos lá no alto (umas fitinhas penduradas entregam), onde um
@@ -26,7 +36,8 @@ um **subchefe** (Siri-Rei, Calango-Rei) que tranca a arena e solta uma medalha. 
   investe; tromba na porteira e fica tonto — é a hora do bastão. 8 golpes amansam o Boi. A cada duas investidas ele
   acorda um calango; com metade da vida corre mais. O Boi muge quando fala (`sfx_mugido`).
 - **Acessibilidade** (menu de pausa): sem tremer a tela, sem perder vida, jogo mais lento, dicas mais longas e
-  símbolos nas bandeirinhas (pra quem não distingue cor). Salvo em `user://acessibilidade.cfg` (`scripts/acess.gd`).
+  símbolos nas bandeirinhas (pra quem não distingue cor). Filtro de **daltonismo** (protanopia, deuteranopia, tritanopia) na tela toda
+  (`DALTON_SHADER` em `main.gd`). Salvo em `user://acessibilidade.cfg` (`scripts/acess.gd`).
 - A fita é de uma cor só (muda a cada fita), uma tira lisa só com brilho de cetim (`Modelos.mat_fita`, `Modelos.fita_lisa`). Na fita encantada (Q) saem
   fitinhas coloridas balançando do laço.
 - **Guias**: as Pastorinhas — a Mestra (cordão encarnado) e a Contramestra (azul, nas fofocas) — andam no chão atrás

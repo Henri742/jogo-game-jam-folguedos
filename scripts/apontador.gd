@@ -80,7 +80,8 @@ func _pausa(s: float) -> void:
 func falar(texto: String, segundos := 2.0) -> void:
 	fala.text = texto
 	if main and main.hud:  # o balão vai pro HUD, grande e na frente de tudo; Boi longe da tela não fala
-		if absf(global_position.x - main.borracha.global_position.x) < 14.0:
+		var olho: float = main.camera.global_position.x if is_nan(main._cena_x) else main._cena_x  # nas cenas, onde a câmera vai parar
+		if absf(global_position.x - olho) < 12.0:
 			main.hud.falar_boi(texto, segundos)
 	else:
 		_fala_t = segundos

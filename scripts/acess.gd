@@ -9,6 +9,7 @@ const OPCOES := [
 	["dicas_longas", "Dicas ficam mais tempo na tela"],
 	["simbolos", "Símbolos nas cores do quebra-cabeça"],
 ]
+const DALTONISMO := ["Daltonismo: desligado", "Protanopia (vermelho)", "Deuteranopia (verde)", "Tritanopia (azul)"]
 const SIMBOLOS := ["●", "▲", "■", "★"]  # um por cor do Cordao (vermelho, azul, amarelo, verde)
 
 static var tremor := true
@@ -16,6 +17,7 @@ static var sem_dano := false
 static var lento := false
 static var dicas_longas := false
 static var simbolos := false
+static var daltonismo := 0  # índice em DALTONISMO; o filtro de tela fica em main (_filtro_cor)
 static var _carregado := false
 
 
@@ -26,6 +28,7 @@ static func carregar() -> void:
 	var cf := ConfigFile.new()
 	if cf.load(ARQUIVO) != OK:
 		return
+	daltonismo = cf.get_value("acess", "daltonismo", 0)
 	for o in OPCOES:
 		definir(o[0], cf.get_value("acess", o[0], obter(o[0])), false)
 
@@ -51,6 +54,7 @@ static func definir(nome: String, valor: bool, gravar := true) -> void:
 		var cf := ConfigFile.new()
 		for o in OPCOES:
 			cf.set_value("acess", o[0], obter(o[0]))
+		cf.set_value("acess", "daltonismo", daltonismo)
 		cf.save(ARQUIVO)
 
 
