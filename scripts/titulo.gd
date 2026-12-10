@@ -1,6 +1,7 @@
 extends Node3D
 ## Tela de título: "O Fuá do Boi". O Chapéu e o Boi dançam no ritmo da zabumba na frente dos dois mundos
-## (Lagoa de um lado, Sertão do outro). Qualquer botão começa o jogo.
+## (Lagoa de um lado, Sertão do outro). Menu de cordel: continuar, novo jogo, carregar, configurações.
+## Antes de um jogo novo aparece a tela de acessibilidade.
 
 const BPM := 112.0
 const FUNDO := """
@@ -27,7 +28,10 @@ var t := 0.0
 var chapeu: Dictionary
 var boi: Dictionary
 var titulo := Label.new()
-var aperte := Label.new()
+var principal := MenuCordel.new()
+var espacos := MenuCordel.new()
+var config := MenuCordel.new()
+var _novo := false  # espaços: escolhendo onde começar um jogo novo (senão, carregando)
 var veu := ColorRect.new()
 var musica := AudioStreamPlayer.new()
 var _saindo := false
@@ -75,7 +79,7 @@ func _ready() -> void:
 		add_child(s)
 	chapeu = Personagens.borracha()
 	chapeu.raiz.scale = Vector3.ONE * 1.7
-	chapeu.raiz.position = Vector3(-2.4, 0.1, 0)
+	chapeu.raiz.position = Vector3(-3.5, 0.1, 0)
 	add_child(chapeu.raiz)
 	boi = Personagens.apontador()
 	boi.raiz.scale = Vector3.ONE * 2.0
@@ -85,7 +89,7 @@ func _ready() -> void:
 	vira.add_child(boi.raiz)
 	add_child(vira)
 	vira.position.x = 0.0
-	boi.raiz.position.x = -2.6
+	boi.raiz.position.x = -3.7
 	chapeu.rosto.padrao = "feliz"
 	chapeu.rosto.expressar("feliz")
 	boi.rosto.padrao = "risada"
@@ -94,6 +98,7 @@ func _ready() -> void:
 	var tela := CanvasLayer.new()
 	add_child(tela)
 	titulo.text = "O FUÁ DO BOI"
+	titulo.add_theme_font_override("font", fonte_titulo())
 	titulo.add_theme_font_size_override("font_size", 118)
 	titulo.add_theme_color_override("font_color", Tema.VERMELHO)
 	titulo.add_theme_color_override("font_outline_color", Color(0.07, 0.07, 0.07))
@@ -113,15 +118,7 @@ func _ready() -> void:
 	sub.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	sub.position.y = 222
 	tela.add_child(sub)
-	aperte.text = "Aperte Espaço, Enter ou A pra começar, visse?"
-	aperte.add_theme_font_size_override("font_size", 30)
-	aperte.add_theme_color_override("font_color", Color(1, 0.97, 0.88))
-	aperte.add_theme_color_override("font_outline_color", Color(0.07, 0.07, 0.07))
-	aperte.add_theme_constant_override("outline_size", 12)
-	aperte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	aperte.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	aperte.position.y = -70
-	tela.add_child(aperte)
+	_menus(tela)
 	veu.color = Color(0, 0, 0, 0)
 	veu.set_anchors_preset(Control.PRESET_FULL_RECT)
 	veu.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -135,6 +132,9 @@ func _ready() -> void:
 		musica.volume_db = -4.0
 		add_child(musica)
 		musica.play()
+	if args.has("--config"):  # print da tela de acessibilidade
+		_abrir_config(true)
+		config.sel = 3
 	if args.has("--titulo"):  # print da tela: --titulo --captura=C:/x.png
 		for a in args:
 			if a.begins_with("--captura="):
@@ -157,16 +157,90 @@ func _process(delta: float) -> void:
 	for i in boi.pernas.size():
 		boi.pernas[i].rotation.z = maxf(0.0, sin(batida * PI + i * PI)) * 0.5
 	titulo.scale = Vector2.ONE * (1.0 + 0.03 * pulo)
-	aperte.modulate.a = 0.55 + 0.45 * absf(sin(t * 2.5))
-	if not _saindo and (Input.is_action_just_pressed("ui_accept") or Input.is_action_just_pressed("pular")
-			or Input.is_action_just_pressed("atacar")):
-		_comecar()
 
 
-func _comecar() -> void:
+func fonte_titulo() -> Font:
+	return Cordel.titulo_fonte
+
+
+func _menus(tela: CanvasLayer) -> void:
+	Acess.carregar()
+	for m in [principal, espacos, config]:
+		m.escurecer = false
+		m.visible = false
+		tela.add_child(m)
+	principal.titulo = "MENU"
+	principal.largura = 440
+	principal.centro_y = 480
+	principal.itens = [
+		{"texto": "Continuar", "tipo": "acao", "ativo": func(): return Save.ultimo() >= 0, "acao": func():
+			Save.slot = Save.ultimo()
+			Save.carregar_ao_entrar = true
+			_comecar("res://main.tscn")},
+		{"texto": "Novo jogo", "tipo": "acao", "acao": func(): _abrir_espacos(true)},
+		{"texto": "Carregar jogo", "tipo": "acao", "ativo": func(): return Save.ultimo() >= 0, "acao": func(): _abrir_espacos(false)},
+		{"texto": "Configurações", "tipo": "acao", "acao": func(): _abrir_config(false)},
+		{"texto": "Sair", "tipo": "acao", "acao": func(): get_tree().quit()},
+	]
+	principal.abrir()
+	espacos.largura = 760
+	espacos.centro_y = 470
+	espacos.voltou.connect(func():
+		espacos.visible = false
+		principal.abrir(1 if _novo else 2))
+	config.largura = 820
+	config.escurecer = true
+	config.extra = Config.referencia_brilho
+	config.voltou.connect(func(): _fechar_config())
+
+
+func _abrir_espacos(novo: bool) -> void:
+	_novo = novo
+	principal.visible = false
+	espacos.titulo = "NOVO JOGO" if novo else "CARREGAR"
+	espacos.subtitulo = "Escolha onde guardar (o que tiver lá some)." if novo else "Escolha o jogo salvo."
+	espacos.itens = []
+	for s in Save.ESPACOS:
+		espacos.itens.append({"texto": Save.resumo(s), "tipo": "acao", "ativo": func(): return novo or Save.existe(s),
+			"acao": func(): _escolher_espaco(s)})
+	espacos.itens.append({"texto": "Voltar", "tipo": "acao", "acao": func(): espacos.voltou.emit()})
+	espacos.abrir()
+
+
+func _escolher_espaco(s: int) -> void:
+	Save.slot = s
+	espacos.visible = false
+	if _novo:
+		Save.carregar_ao_entrar = false
+		_abrir_config(true)  # jogo novo: acessibilidade antes de começar
+	else:
+		Save.carregar_ao_entrar = true
+		_comecar("res://main.tscn")
+
+
+func _abrir_config(antes_de_jogar: bool) -> void:
+	principal.visible = false
+	config.titulo = "ACESSIBILIDADE" if antes_de_jogar else "CONFIGURAÇÕES"
+	config.subtitulo = "Ajuste do seu jeito. Dá pra mudar depois no menu de pausa." if antes_de_jogar else ""
+	config.set_meta("antes", antes_de_jogar)
+	config.itens = Config.itens(_fechar_config, "Começar o jogo!" if antes_de_jogar else "Voltar", not antes_de_jogar)
+	config.abrir(config.itens.size() - 1 if antes_de_jogar else 0)
+
+
+func _fechar_config() -> void:
+	config.visible = false
+	if config.get_meta("antes", false):
+		_comecar("res://abertura.tscn")  # vídeo 3D da festa, pulável
+	else:
+		principal.abrir(3)
+
+
+func _comecar(cena: String) -> void:
+	if _saindo:
+		return
 	_saindo = true
 	Musica.sfx("checkpoint", 0.0)
 	var tw := create_tween()
 	tw.tween_property(veu, "color:a", 1.0, 0.6)
 	tw.parallel().tween_property(musica, "volume_db", -40.0, 0.6)
-	tw.tween_callback(func(): get_tree().change_scene_to_file("res://abertura.tscn"))  # vídeo 3D da festa, pulável
+	tw.tween_callback(func(): get_tree().change_scene_to_file(cena))

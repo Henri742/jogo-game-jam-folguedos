@@ -240,9 +240,9 @@ func _ready() -> void:
 	var qs: Array = main.find_children("*", "Enigma", true, false)
 	checar(qs.map(func(e): return e.tipo) == ["zabumba", "candeeiro", "carranca"], "um quebra-cabeça diferente por mapa")
 	var zab: Enigma = qs[0]
-	zab._bateu(1)  # errado: volta pro começo do ritmo
+	zab._bateu((zab.ritmo[0] + 1) % 3)  # errado: volta pro começo do ritmo
 	checar(zab.estado[0] == 0 and not zab.feito, "zabumba: batida fora do ritmo recomeça")
-	for i in Enigma.RITMO:
+	for i in zab.ritmo.duplicate():
 		zab._bateu(i)
 	var luz: Enigma = qs[1]
 	for i in [0, 1, 2]:  # aceso-apagado-aceso-apagado: bater nos 3 primeiros acende tudo
@@ -264,7 +264,7 @@ func _ready() -> void:
 	checar(main.loja.comprar_carretel() and main.medalhas == 0, "medalha vira carretel")
 	await espera(0.8)
 	checar(c.tinta_max == Caneta.TINTA_MAX + main.TINTA_POR_CARRETEL and c.tinta == c.tinta_max, "carretel: cabe mais e enche (%.0f)" % c.tinta_max)
-	main.estrelas = 6
+	main.estrelas = 14
 	checar(not main.poder(0) and main.loja.comprar_cordel(0) and main.estrelas == 2 and main.loja._estrofes.size() == 31, "cordel se compra e abre pra ler")
 	checar(main.poder(0), "cordel lido dá o poder dele")
 	main.loja.cordeis.erase(0)  # o resto do teste conta com o golpe normal

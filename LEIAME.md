@@ -10,36 +10,52 @@ um **subchefe** (Siri-Rei, Calango-Rei) que tranca a arena e solta uma medalha. 
   um laço que voa (segue o mouse). A barra listrada no HUD é quanta fita ainda tem no chapéu.
 - **Abertura**: antes de jogar, a câmera mostra o arraial em festa (barracas, fogueira, bandeirolas) e o Boi atravessa
   derrubando tudo; os destroços ficam no chão. Qualquer botão acelera a cena.
-- **Poder de cordel** (`Loja.PODERES`, aplicado por `main.poder(i)`): Lampião no Inferno → Brasa de Lampião (bastão
-  alcança mais e bate dobrado); Debate com São Pedro → Chave de São Pedro (pulo no ar sempre); Cachorro com o Gato →
-  Pulo do Gato (pulo mais alto); Velha Feiticeira → Mandinga (fita gasta a metade). Na 1ª passada pela porta a
-  Mestra chama o Chapéu pra dentro (loja aberta na banca de cordel).
-- Um fio fino de fita liga o topo do chapéu ao laço: a fita sai do chapéu.
+- **Poder de cordel** (`Loja.PODERES`, aplicado por `main.poder(i)`; cordéis custam 12/16/20/26 pra não sair logo no
+  começo): Lampião no Inferno → Brasa de Lampião (bastão alcança mais; dano normal); Debate com São Pedro → Chave de
+  São Pedro (segurando o pulo, o chapéu cai devagar); Cachorro com o Gato → Pulo do Gato (pulo 10% mais alto);
+  Velha Feiticeira → Mandinga (fita gasta 30% menos). Na 1ª passada pela porta a Mestra chama o Chapéu pra dentro.
+- **Fitas na história**: depois do fuá a Mestra conta que as fitas do chapéu de Guerreiro viram chão, e uma fita se
+  desenha sozinha na frente do Chapéu e volta pro chapéu (`main._demo_fita`).
 - Morte: "SE LASCOU!" no meio da tela em fonte **Xilosa** (Atila Milanio, dafont, `arte/fontes/xilosa.ttf`).
   **Licença: grátis só pra uso pessoal** — antes de vender/publicar, peça licença ao autor ou troque a fonte.
 - Fundo em camadas: o horizonte e o fundo de longe ficam presos ao mundo (não sobem quando o Chapéu pula), o de
   longe é desbotado; o cenário de perto pousa no chão de verdade (`_assentar_cenario`).
 - Subchefes dormem até o Chapéu entrar na arena; aí a câmera mostra o bicho, ele dá um pisão e acorda.
-- **Lojinha da Mestra** (placa "LOJINHA") (uma no meio da Lagoa, outra no Sertão; ↑ na porta): lojinha de roupas e banca de cordel
-  (pagas com espelhinhos; cordel é mais barato) e carretel de fita (1 medalha cada, cabe +50 de fita).
+- **Lojinha da Mestra** (placa "LOJINHA") (uma no meio da Lagoa, outra no Sertão; ↑ na porta): dentro é um salão com
+  três prateleiras (cabideiro de chapéus, cordão de cordéis, estante de carretéis); escolhida a prateleira abre o painel
+  de compra. Nas roupas, um espelho mostra o Chapéu de verdade vestindo a roupa escolhida (SubViewport em `loja.gd`).
+  Roupas e cordéis com espelhinhos; carretel de fita com 1 medalha (cabe +50 de fita).
   Os cordéis comprados abrem num leitor com capa e páginas (`cordeis/`, fontes e domínio público em `cordeis/FONTES.md`).
-- **Medalhas** são raras (a Mestra avisa logo no começo): saem dos subchefes e de lugares secretos lá no alto (umas fitinhas penduradas entregam), , cada um com um
-  quebra-cabeça diferente (`scripts/enigma.gd`, tudo no bastão): **zabumba do coco** na Lagoa (escuta o ritmo e repete
-  nos tambores numerados), **candeeiros de São João** no Sertão (bater vira o candeeiro e os vizinhos; acender todos)
+- **Medalhas** são raras (a Mestra avisa logo no começo): saem dos subchefes e de lugares secretos lá no alto (umas fitinhas penduradas entregam). Em cada
+  um há uma casinha **DESAFIO**: chegando nela abre a sala do desafio em tela cheia (`scripts/enigma.gd`), com as peças
+  grandes e separadas e um cursor que escolhe uma de cada vez (nada de bater em duas). **Zabumba do coco** na Lagoa
+  (ritmo novo sorteado a cada vez; errou = "ERROU!" grande, tela treme e a zabumba toca de novo), **candeeiros de São João** no Sertão (bater vira o candeeiro e os vizinhos; acender todos)
   e **carrancas** no Velho Chico (bater gira ela e a da direita; todas olhando pro rio).
 - As Pastorinhas ficam paradas no mapa (Mestra no arraial, Contramestra perto da casinha). As dicas só aparecem no
   começo, cada uma uma vez.
 - Perder: o Chapéu pula de susto, rodopia, espalha fitinha e fica com estrelinhas na cabeça; a tela fecha num círculo nele.
-- **Tela de título** (`titulo.tscn`, música própria `musica_titulo`): o Chapéu e o Boi dançando na frente dos dois
-  mundos. Dali vai pra **abertura 3D** (`abertura.tscn`, vídeo do Blender, pulável) e depois pro jogo.
-- **Fase 1** Lagoa, **Fase 2** Sertão e **Fase 3** Velho Chico: um cartão anuncia a fase quando o Chapéu entra nela.
+- **Capa** (`titulo.tscn`, música própria `musica_titulo`): o Chapéu e o Boi dançando e um menu em folha de cordel
+  (`MenuCordel`): Continuar, Novo jogo, Carregar jogo (3 espaços), Configurações, Sair. Jogo novo passa antes pela
+  tela de **acessibilidade**, depois a **abertura 3D** (`abertura.tscn`, pulável) e o jogo.
+- **Save** (`scripts/save.gd`, `user://save_N.json`), gravado a cada checkpoint: checkpoint, moedas, habilidades,
+  compras, colecionáveis pegos, subchefes e desafios vencidos, mundo. Continuar volta no último checkpoint.
+- **Fase 1** Lagoa, **Fase 2** Sertão e **Fase 3** Velho Chico: ao cruzar a divisa a tela escurece ("E o Chapéu seguiu
+  o Boi pro Sertão..."), fecha uma porteira atrás (não tem volta, a câmera não mostra o mundo de trás) e o cartão da
+  fase aparece em letra de cordel (`main._travessia`).
+- **Final** (`final.tscn`): o Boi pede desculpa no arraial, o povo levanta a festa, passa o desfile do folguedo com
+  confete, a câmera se afasta ("FIM") e sobem os créditos; do lado, o Chapéu e o Boi brincam de pega-pega entrando
+  por uma porta do casarão e saindo por outra.
 - **Batalha final** (arena no fim do Velho Chico, `Apontador.batalha`): antes, a câmera dá zoom no Boi e ele fala
   num balão grande; a música vira a da luta (`musica_chefe`, tensa). Depois a porteira fecha, o Boi bate a pata três vezes e
   investe; tromba na porteira e fica tonto — é a hora do bastão. 8 golpes amansam o Boi. A cada duas investidas ele
   acorda um calango; com metade da vida corre mais. O Boi muge quando fala (`sfx_mugido`).
-- **Acessibilidade** (menu de pausa): sem tremer a tela, sem perder vida, jogo mais lento, dicas mais longas e
-  **legendas de som** (cada som vira uma caixinha de texto embaixo à esquerda: `Tema.LEGENDAS`, sinal `Musica.tocou`). Filtro de **daltonismo** (protanopia, deuteranopia, tritanopia) na tela toda
-  (`DALTON_SHADER` em `main.gd`). Salvo em `user://acessibilidade.cfg` (`scripts/acess.gd`).
+- **Acessibilidade** (capa e pausa, itens em `scripts/config.gd`): tamanho da letra, brilho (com um sol quase preto
+  de referência: certo é quando ele aparece só de leve), **legendas de som** (4 s cada: `Tema.LEGENDAS`, sinal
+  `Musica.tocou`), **daltonismo** (protanopia, deuteranopia, tritanopia), tela tremendo, modo ajuda (sem perder coração),
+  dicas mais longas e ícones do controle genérico. Brilho e daltonismo são o autoload `Tela` (`scripts/tela.gd`), por
+  cima de tudo. Salvo em `user://acessibilidade.cfg` (`scripts/acess.gd`). Os botões que aparecem na tela são os do
+  aparelho em uso (`Cordel.botao`).
+- Chão: terra escura na cor de cada mundo (`Tema.CHAO`), não mais preto puro. O sol fica parado no céu.
 - A fita é de uma cor só (muda a cada fita), uma tira lisa só com brilho de cetim (`Modelos.mat_fita`, `Modelos.fita_lisa`). Na fita encantada (Q) saem
   fitinhas coloridas balançando do laço.
 - **Guias**: as Pastorinhas — a Mestra (cordão encarnado) e a Contramestra (azul, nas fofocas) — andam no chão atrás

@@ -114,7 +114,6 @@ func _fio() -> void:
 func _process(delta_jogo: float) -> void:
 	var delta := delta_jogo / maxf(Engine.time_scale, 0.001)  # tempo real (o rascunho deixa o jogo lento)
 	_rascunho(delta)
-	_fio()
 	if rascunhando or passando:
 		_fitinhas(delta)
 	if not automatica:

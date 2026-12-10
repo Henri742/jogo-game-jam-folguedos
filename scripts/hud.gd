@@ -36,14 +36,17 @@ var _cartaz := 0.0
 var _treme_estrela := 0.0
 var _voando: Array = []  # estrelinhas perdidas saindo do contador: [posição, velocidade, giro]
 var _revela := 0.0
+var cortina := 0.0  # 0..1: tela preta da viagem entre mundos
+var viagem := ""
 var morte := 0.0  # 0..1: "SE LASCOU!" no meio da tela, em letra de cordel
 var fonte_cordel: Font = load("res://arte/fontes/xilosa.ttf")
 var iris := 1.0  # 1 = tela aberta; fecha (0) num círculo em volta do Chapéu quando ele perde
 var _ditas := {}  # cada dica temporária aparece uma vez só
 var guia_tela := Vector2(70, 250)  # onde está (na tela) a cabeça da Pastorinha que fala: o balão aponta pra ela
-var menu := PanelContainer.new()
+var menu := MenuCordel.new()
+var config := MenuCordel.new()
 var popup := PanelContainer.new()
-var _bt_icones: Button
+static var despausou_em := -10  # frame em que algum menu/sala fechou: a mesma tecla não reabre a pausa
 
 
 func _ready() -> void:
@@ -135,8 +138,8 @@ func _process(delta: float) -> void:
 		v[3] += delta
 	_voando = _voando.filter(func(v): return v[3] < 1.2)
 	_revela = minf(1.0, _revela + delta * 2.2)
-	if Input.is_action_just_pressed("pausa") and main.em_jogo and not popup.visible:
-		pausar(not get_tree().paused)
+	if Input.is_action_just_pressed("pausa") and main.em_jogo and not popup.visible and not get_tree().paused and not main.loja.aberta 			and Engine.get_process_frames() - despausou_em > 1:
+		pausar(true)
 	tela.queue_redraw()
 
 
@@ -157,7 +160,7 @@ func _legenda_som(nome: String) -> void:
 		return
 	var txt: String = Tema.LEGENDAS[nome]
 	_legendas = _legendas.filter(func(l): return l[0] != txt)  # o mesmo som não empilha
-	_legendas.append([txt, 1.6])
+	_legendas.append([txt, Acess.DURACAO_LEGENDA])
 	if _legendas.size() > 4:
 		_legendas.pop_front()
 
@@ -169,10 +172,11 @@ func _desenhar_legendas() -> void:
 		var l: Array = _legendas[i]
 		l[1] -= get_process_delta_time()
 		var a := clampf(l[1] / 0.4, 0.0, 1.0)
-		var w := fonte.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-		Icones.caixa(tela, Rect2(24, y - 30, w + 28, 40), Color(0.05, 0.05, 0.08, 0.8 * a), Color(1, 0.85, 0.4, a), 10, 2.0)
-		tela.draw_string(fonte, Vector2(38, y - 2), l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1, 0.97, 0.88, a))
-		y -= 48.0
+		var tam := int(26 * Acess.escala())
+		var w := fonte.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+		Icones.caixa(tela, Rect2(24, y - tam - 8, w + 28, tam + 18), Color(0.05, 0.05, 0.08, 0.85 * a), Color(1, 0.85, 0.4, a), 10, 2.0)
+		tela.draw_string(fonte, Vector2(38, y - 2), l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(1, 0.97, 0.88, a))
+		y -= tam + 26.0
 	_legendas = _legendas.filter(func(l): return l[1] > 0.0)
 
 
@@ -225,15 +229,18 @@ func _desenhar() -> void:
 		Icones.caixa(tela, r, Color(1, 0.98, 0.93, 0.97), Color(0.55, 0.08, 0.1), 20, 5.0)
 		Icones.caixa(tela, Rect2(r.position + Vector2(24, -22), Vector2(90, 44)), Color(0.55, 0.08, 0.1), Color(0.55, 0.08, 0.1), 12, 2.0)
 		tela.draw_string(fonte, r.position + Vector2(40, 11), "BOI", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(1, 0.95, 0.85))
-		tela.draw_multiline_string(fonte, r.position + Vector2(30, 68), boi_fala, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 60, 34, 3, Tema.CONTORNO)
+		tela.draw_multiline_string(fonte, r.position + Vector2(30, 68), boi_fala, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 60, int(34 * minf(Acess.escala(), 1.25)), 3, Tema.CONTORNO)
+	if cortina > 0.0:
+		tela.draw_rect(Rect2(0, 0, 1280, 720), Color(0.05, 0.03, 0.02, cortina))
+		if viagem != "":
+			Cordel.titulo(tela, viagem, Vector2(640, 420), 54, Color(Cordel.CLARO, cortina), Color(0, 0, 0, cortina))
 	# texto grande
 	if centro != "":
 		# faixa de papel no alto, pra não tampar o Chapéu nem os bichos
-		var faixa := Rect2(340, 18, 600, 120 if centro_sub != "" else 80)
-		tela.draw_rect(faixa.grow(5), Tema.CONTORNO)
-		tela.draw_rect(faixa, Color(0.98, 0.95, 0.86))
-		Icones.texto(tela, fonte, centro, Vector2(640, 78), 52, Tema.CONTORNO)
-		Icones.texto(tela, fonte, centro_sub, Vector2(640, 120), 26, Tema.TINTA)
+		Cordel.papel(tela, Rect2(330, 14, 620, 150 if centro_sub != "" else 104))
+		Cordel.titulo(tela, centro, Vector2(640, 92), 60, Cordel.ENCARNADO)
+		if centro_sub != "":
+			tela.draw_string(fonte, Vector2(330, 136), centro_sub, HORIZONTAL_ALIGNMENT_CENTER, 620, int(28 * Acess.escala()), Cordel.TINTA)
 	if morte > 0.0:  # por cima de tudo, no preto da roda fechada
 		tela.draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, 0.75 * morte))
 		var titulo := Tema.TEXTOS.morte_titulo
@@ -336,7 +343,8 @@ func _raio(forma: String, a: float) -> float:
 ## A altura sai do texto: o bloco (texto + seta + botão) fica no meio, onde a forma é larga.
 func _forma(c: Vector2, tam: Vector2, forma: String, cor: Color, txt: String, acao: String, tipo: int) -> void:
 	var larg_txt := tam.x * 0.66
-	var h_txt := fonte.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, larg_txt, 22).y
+	var tam_l := int(22 * Acess.escala())
+	var h_txt := fonte.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, larg_txt, tam_l).y
 	var h_bloco := h_txt + (100.0 if acao != "" else 0.0)  # seta (~60 acima do botão) + botão
 	tam.y = maxf(110.0, h_bloco / 0.72)
 	var pts := PackedVector2Array()
@@ -363,24 +371,26 @@ func _forma(c: Vector2, tam: Vector2, forma: String, cor: Color, txt: String, ac
 		tela.draw_polyline(torta, Color(cor, 0.4), 2.0, true)
 	var a := clampf((_revela - 0.35) / 0.4, 0.0, 1.0)
 	var topo := c.y - h_bloco / 2.0
-	tela.draw_multiline_string(fonte, Vector2(c.x - larg_txt / 2.0, topo + fonte.get_ascent(22)), txt,
-		HORIZONTAL_ALIGNMENT_CENTER, larg_txt, 22, -1, Color(Tema.CONTORNO, a))
+	tela.draw_multiline_string(fonte, Vector2(c.x - larg_txt / 2.0, topo + fonte.get_ascent(tam_l)), txt,
+		HORIZONTAL_ALIGNMENT_CENTER, larg_txt, tam_l, -1, Color(Tema.CONTORNO, a))
 	if acao != "":
 		Icones.dica(tela, fonte, acao, Vector2(c.x, topo + h_txt + 68.0), tipo, t, a)
 
 
 func pausar(p: bool) -> void:
 	get_tree().paused = p
-	menu.visible = p
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_HIDDEN
+	config.visible = false
 	if p:
-		_atualizar_bt_icones()
-		menu.get_child(0).get_child(1).grab_focus()
+		menu.abrir()
+	else:
+		menu.visible = false
+		despausou_em = Engine.get_process_frames()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_HIDDEN
 
 
 func _estilo_painel() -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1, 1, 1, 0.97)
+	sb.bg_color = Cordel.PAPEL
 	sb.border_color = Tema.TINTA
 	sb.set_border_width_all(3)
 	sb.set_corner_radius_all(10)
@@ -405,6 +415,13 @@ func _botao(v: Container, texto: String, acao: Callable) -> Button:
 	var b := Button.new()
 	b.text = texto
 	b.add_theme_font_size_override("font_size", 26)
+	var foco := StyleBoxFlat.new()  # escolhido: encarnado com letra clara (antes ficava branco no branco)
+	foco.bg_color = Cordel.ENCARNADO
+	foco.set_content_margin_all(8)
+	for estado in ["focus", "hover", "pressed"]:
+		b.add_theme_stylebox_override(estado, foco)
+	for cor in ["font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(cor, Cordel.CLARO)
 	b.pressed.connect(acao)
 	v.add_child(b)
 	return b
@@ -420,63 +437,35 @@ func _rotulo(v: Container, texto: String, tam: int) -> void:
 
 
 func _criar_menu() -> void:
-	var v := _painel(menu)
-	_rotulo(v, "Pausa", 36)
-	_botao(v, "Continuar", func(): pausar(false))
-	_bt_icones = _botao(v, "", func():
-		var ps := Controles.preferencia_generico == Controles.Tipo.PS
-		Controles.escolher_generico(Controles.Tipo.XBOX if ps else Controles.Tipo.PS)
-		_atualizar_bt_icones())
-	_volume(v, "Música", Musica.vol_musica, func(x): Musica.definir_volumes(x, Musica.vol_efeitos))
-	_volume(v, "Efeitos", Musica.vol_efeitos, func(x): Musica.definir_volumes(Musica.vol_musica, x))
 	Acess.carregar()
-	_rotulo(v, "Acessibilidade", 24)
-	for o in Acess.OPCOES:
-		var cb := CheckButton.new()
-		cb.text = o[1]
-		cb.button_pressed = Acess.obter(o[0])
-		cb.add_theme_font_size_override("font_size", 20)
-		cb.add_theme_color_override("font_color", Tema.CONTORNO)
-		cb.toggled.connect(func(lig: bool): Acess.definir(o[0], lig))
-		v.add_child(cb)
-	var dalt := OptionButton.new()  # filtro de cor da tela inteira (Daltonize)
-	for nome in Acess.DALTONISMO:
-		dalt.add_item(nome)
-	dalt.selected = Acess.daltonismo
-	dalt.add_theme_font_size_override("font_size", 20)
-	dalt.item_selected.connect(func(i: int):
-		Acess.daltonismo = i
-		Acess.definir("tremor", Acess.tremor))  # regrava o arquivo
-	v.add_child(dalt)
-	_botao(v, "Voltar ao checkpoint", func():
-		pausar(false)
-		main.voltar_checkpoint())
-	_botao(v, "Sair do jogo", func(): get_tree().quit())
-
-
-func _volume(v: Container, nome: String, valor: float, ao_mudar: Callable) -> void:
-	var h := HBoxContainer.new()
-	var l := Label.new()
-	l.text = nome
-	l.custom_minimum_size.x = 110
-	l.add_theme_font_size_override("font_size", 22)
-	l.add_theme_color_override("font_color", Tema.CONTORNO)
-	h.add_child(l)
-	var s := HSlider.new()
-	s.min_value = 0.0
-	s.max_value = 1.0
-	s.step = 0.05
-	s.value = valor
-	s.custom_minimum_size.x = 220
-	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	s.value_changed.connect(ao_mudar)
-	h.add_child(s)
-	v.add_child(h)
-
-
-func _atualizar_bt_icones() -> void:
-	var ps := Controles.preferencia_generico == Controles.Tipo.PS
-	_bt_icones.text = "Controle genérico: ícones " + ("PlayStation" if ps else "Xbox")
+	menu.visible = false
+	menu.titulo = "PAUSA"
+	menu.largura = 600
+	menu.itens = [
+		{"texto": "Continuar", "tipo": "acao", "acao": func(): pausar(false)},
+		{"texto": "Configurações", "tipo": "acao", "acao": func():
+			menu.visible = false
+			config.abrir()},
+		{"texto": "Voltar ao checkpoint", "tipo": "acao", "acao": func():
+			pausar(false)
+			main.voltar_checkpoint()},
+		{"texto": "Voltar pra capa", "tipo": "acao", "acao": func():
+			pausar(false)
+			get_tree().change_scene_to_file("res://titulo.tscn")},
+		{"texto": "Sair do jogo", "tipo": "acao", "acao": func(): get_tree().quit()},
+	]
+	menu.voltou.connect(func(): pausar(false))
+	add_child(menu)
+	config.visible = false
+	config.titulo = "CONFIGURAÇÕES"
+	config.largura = 820
+	var voltar := func():
+		config.visible = false
+		menu.abrir(1)
+	config.itens = Config.itens(voltar)
+	config.extra = Config.referencia_brilho
+	config.voltou.connect(voltar)
+	add_child(config)
 
 
 func _criar_popup() -> void:

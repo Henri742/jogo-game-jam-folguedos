@@ -7,6 +7,8 @@ const GRAFITE := Color(0.33, 0.33, 0.37)
 const VERMELHO := Color(1.0, 0.13, 0.2)
 const AZUL := Color(0.08, 0.38, 1.0)
 const BLOCO := Color(0.13, 0.11, 0.1)    # chão entalhado: massa preta da xilogravura
+## Chão de cada mundo: terra escura na cor do lugar (o preto puro chamava atenção demais no mundo colorido).
+const CHAO := [Color(0.36, 0.3, 0.22), Color(0.5, 0.27, 0.16), Color(0.3, 0.27, 0.27)]
 const CORTE := Color(0.96, 0.9, 0.75)    # cortes brancos (da goiva) no chão
 const CONTORNO := Color(0.08, 0.08, 0.1)
 const DOODLE := Color(0.95, 0.5, 0.1)     # guia (laranja de marca-texto)
@@ -118,6 +120,10 @@ const TEXTOS := {
 	"mundo_lagoa": "LAGOA MUNDAÚ",
 	"mundo_sertao": "CÂNION DO SÃO FRANCISCO",
 	"festa_1": "Noite de festa no arraial da Lagoa! Tem pastoril, guerreiro, fogueira e bandeirola... ô, beleza!",
+	"viagem_1": "E o Chapéu seguiu o Boi pro Sertão...",
+	"viagem_2": "...e desceu o Velho Chico atrás dele!",
+	"historia_fitas": "Chapéu, as fitas do teu chapéu de Guerreiro são encantadas: onde a fita passa, vira chão! Óia só...",
+	"historia_fitas2": "Viu? Estica a fita e passa por cima! Depois puxa ela de volta pro chapéu.",
 	"inicio_fua": "Vixe Maria! O Boi se soltou e fez um fuá danado! Pega o beco atrás dele, Chapéu!",
 	"boi_cena_1": "Muuu! Então foi tu que veio atrás de mim desde a Lagoa, Chapéu?",
 	"boi_cena_2": "Desfiz a festa, espalhei bicho na Lagoa, no Sertão e aqui no Velho Chico... ninguém me segura!",

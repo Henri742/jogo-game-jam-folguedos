@@ -150,13 +150,15 @@ func _mover(delta: float, no_chao: bool) -> void:
 		pulo_ar = false
 	buffer_pulo = 0.12 if (controlavel and Input.is_action_just_pressed("pular")) else buffer_pulo - delta
 	if buffer_pulo > 0.0 and coyote > 0.0:
-		velocity.y = PULO * (1.18 if main.poder(2) else 1.0)  # Pulo do Gato
+		velocity.y = PULO * (1.1 if main.poder(2) else 1.0)  # Pulo do Gato
 		coyote = 0.0
 		buffer_pulo = 0.0
 		m.corpo.scale = Vector3(0.85, 1.2, 0.9)
 		Musica.sfx("pulo")
-	elif controlavel and Input.is_action_just_pressed("pular") and not no_chao and not pulo_ar and (main.mola > 0.0 or main.poder(1)):  # Chave de São Pedro: sempre
+	elif controlavel and Input.is_action_just_pressed("pular") and not no_chao and not pulo_ar and main.mola > 0.0:
 		_pulo_duplo()
+	if main.poder(1) and controlavel and Input.is_action_pressed("pular") and velocity.y < -2.2:  # Chave de São Pedro: o chapéu vira guarda-chuva
+		velocity.y = -2.2
 	if controlavel and Input.is_action_just_released("pular") and velocity.y > 0.0:
 		velocity.y *= 0.5
 	if controlavel and Input.is_action_just_pressed("atacar") and golpe < 0.0:
@@ -202,10 +204,10 @@ func _golpe(delta: float) -> void:
 				continue
 			var dx: float = (r.global_position.x - global_position.x) * dir
 			var dy: float = r.global_position.y - global_position.y
-			var brasa: bool = main.poder(0)  # Brasa de Lampião: alcança mais e bate dobrado
-			if dx > -0.2 and dx < (2.3 if brasa else 1.35) and dy > -0.6 and dy < (1.8 if brasa else 1.3):
+			var brasa: bool = main.poder(0)  # Brasa de Lampião: só alcança mais longe (dano dobrado acabava a luta rápido)
+			if dx > -0.2 and dx < (1.85 if brasa else 1.35) and dy > -0.6 and dy < (1.5 if brasa else 1.3):
 				_acertados.append(r)
-				r.levar_golpe(2 if brasa else 1, dir)
+				r.levar_golpe(1, dir)
 	if golpe >= GOLPE_DUR:
 		golpe = -1.0
 

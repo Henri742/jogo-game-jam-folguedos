@@ -18,6 +18,7 @@ config/features=PackedStringArray("4.7")
 
 Controles="*res://scripts/controles.gd"
 Musica="*res://scripts/musica.gd"
+Tela="*res://scripts/tela.gd"
 
 [display]
 

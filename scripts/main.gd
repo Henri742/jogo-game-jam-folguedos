@@ -161,6 +161,10 @@ var _festa: Array[Dictionary] = []  # barracas, fogueira e bandeirolas que o Boi
 var _loja_vista := false
 var _decor: Array = []  # [sprite, x, y da base] do cenário de perto
 var _fundos: Array[Node3D] = []  # coisas de longe de cada mundo (presas à câmera)
+var _sois: Array[Node3D] = []
+var _volta := -INF  # parede de quando muda de mundo: não dá pra voltar e a câmera não mostra o mundo de trás
+var enigmas_feitos := {}  # tipo -> true (salas de desafio vencidas)
+var _n_fixos := 0  # colecionáveis do mapa; os de depois (medalhas que caem) não entram no save
 
 
 func _ready() -> void:
@@ -169,8 +173,8 @@ func _ready() -> void:
 		_args[p[0]] = p[1] if p.size() > 1 else ""
 	_ambiente()
 	_montar_fase()
+	_n_fixos = coletaveis.size()
 	_assentar_cenario()
-	_filtro_cor()
 	borracha = Borracha.new()
 	borracha.main = self
 	add_child(borracha)
@@ -181,6 +185,8 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.main = self
 	add_child(hud)
+	if Save.carregar_ao_entrar and get_tree().current_scene == self:
+		_carregar_save()
 	camera.global_position = Vector3(borracha.global_position.x, 3.0, 20.0)
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	if _args.has("x"):
@@ -341,7 +347,10 @@ func _segredo(sg: Array) -> void:
 		var f := Modelos.caixa(Vector3(0.05, 0.7 + i % 3 * 0.25, 0.01), Tema.FITAS[i % Tema.FITAS.size()])
 		f.position = Vector3(sg[0] + 0.5 + i * 0.9, sg[2] - 0.75 - i % 3 * 0.12, 0.1)
 		add_child(f)
-	q.resolvido.connect(func(): _coletavel("medalha", Vector3((sg[0] + sg[1]) / 2.0, sg[2] + 1.0, 0)))
+	q.resolvido.connect(func():
+		enigmas_feitos[sg[3]] = true
+		_coletavel("medalha", Vector3(sg[0] + 2.0, sg[2] + 1.0, 0))
+		_salvar())
 
 
 func _coletavel(tipo: String, p: Vector3) -> void:
@@ -364,7 +373,7 @@ func _bloco(x0: float, x1: float, topo: float, base := -6.0) -> void:
 	bs.size = Vector3(w, h, 1.0)
 	cs.shape = bs
 	sb.add_child(cs)
-	sb.add_child(Modelos.caixa(Vector3(w, h, 0.9), Tema.BLOCO))
+	sb.add_child(Modelos.caixa(Vector3(w, h, 0.9), Tema.CHAO[Tema.mundo(x0 + 0.5)]))
 	var tinta := Modelos.mat_linha(Tema.CONTORNO)
 	# a linha de cima fica toda abaixo da superfície: na frente de tudo, ela cobria a parte de baixo
 	# dos desenhos deitados no chão e parecia que eles afundavam
@@ -478,47 +487,11 @@ func _cenario() -> void:
 				f.add_child(pd)
 		for sp in f.get_children():  # bem longe: desbotado no céu, pra não parecer chão
 			sp.modulate = Color(sp.modulate.r, sp.modulate.g, sp.modulate.b, 0.5)
+		# o sol fica parado no céu (antes ia junto com o fundo que dá a volta a cada 24 m e pulava/piscava)
 		var sol := Personagens.desenho("sol", 0.012 if i == 0 else 0.016, Vector2(75, 75), 0.1)
-		sol.position = Vector3(5.0, 0.6 if i == 2 else 2.6, 0)  # no Velho Chico o sol já vai se pondo
-		f.add_child(sol)
-
-
-const DALTON_SHADER := """
-shader_type canvas_item;
-uniform sampler2D tela : hint_screen_texture, filter_linear;
-uniform int tipo = 0;  // 1 protanopia, 2 deuteranopia, 3 tritanopia
-// Daltonize: simula o que a pessoa não vê e joga essa diferença pros canais que ela enxerga
-void fragment() {
-	vec3 c = texture(tela, SCREEN_UV).rgb;
-	float L = 17.8824 * c.r + 43.5161 * c.g + 4.11935 * c.b;
-	float M = 3.45565 * c.r + 27.1554 * c.g + 3.86714 * c.b;
-	float S = 0.0299566 * c.r + 0.184309 * c.g + 1.46709 * c.b;
-	if (tipo == 1) { L = 2.02344 * M - 2.52581 * S; }
-	else if (tipo == 2) { M = 0.494207 * L + 1.24827 * S; }
-	else { S = -0.395913 * L + 0.801109 * M; }
-	vec3 sim = vec3(0.0809444479 * L - 0.130504409 * M + 0.116721066 * S,
-		-0.0102485335 * L + 0.0540193266 * M - 0.113614708 * S,
-		-0.000365296938 * L - 0.00412161469 * M + 0.693511405 * S);
-	vec3 e = c - sim;
-	COLOR = vec4(clamp(c + vec3(0.0, 0.7 * e.r + e.g, 0.7 * e.r + e.b), 0.0, 1.0), 1.0);
-}
-"""
-var _dalton: ColorRect
-
-
-## Filtro de daltonismo por cima de tudo (jogo, HUD e lojinha); liga pelo menu de pausa.
-func _filtro_cor() -> void:
-	var camada := CanvasLayer.new()
-	camada.layer = 100
-	add_child(camada)
-	_dalton = ColorRect.new()
-	_dalton.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_dalton.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sm := ShaderMaterial.new()
-	sm.shader = Shader.new()
-	sm.shader.code = DALTON_SHADER
-	_dalton.material = sm
-	camada.add_child(_dalton)
+		sol.position = Vector3(5.0, 0.6 if i == 2 else 2.6, -20.75)  # no Velho Chico o sol já vai se pondo
+		camera.add_child(sol)
+		_sois.append(sol)
 
 
 ## Cenário de perto pousa no chão que existe embaixo dele (as pedras flutuavam onde o chão era mais baixo);
@@ -698,7 +671,7 @@ func poder(i: int) -> bool:
 
 ## Fita gasta por metro (a Mandinga da Feiticeira corta pela metade).
 func custo_fita() -> float:
-	return Caneta.CUSTO * (0.5 if poder(3) else 1.0)
+	return Caneta.CUSTO * (0.7 if poder(3) else 1.0)
 
 
 func criar_traco(pontos: PackedVector3Array, custo := -1.0) -> void:
@@ -732,9 +705,6 @@ static func _distancia_polilinha(p: Vector3, pontos: PackedVector3Array) -> floa
 
 func _process(delta: float) -> void:
 	_camera(delta)
-	if _dalton:
-		_dalton.visible = Acess.daltonismo > 0
-		(_dalton.material as ShaderMaterial).set_shader_parameter("tipo", Acess.daltonismo)
 	_guias_seguir(delta)
 	if not em_jogo or fim or loja.aberta or not is_nan(_cena_x):
 		return
@@ -770,6 +740,7 @@ func _process(delta: float) -> void:
 	for i in CASAS.size():
 		var perto: bool = absf(x - CASAS[i].x) < 0.6 and absf(b.global_position.y - CASAS[i].y) < 0.5 and b.is_on_floor()
 		_portas[i].visible = perto
+		_portas[i].text = "%s entrar" % Cordel.botao("cima")
 		if perto and Input.is_action_just_pressed("cima"):
 			loja.abrir()
 		elif i == 0 and not _loja_vista and absf(x - CASAS[0].x) < 1.0 and b.is_on_floor() and get_tree().current_scene == self:
@@ -777,7 +748,6 @@ func _process(delta: float) -> void:
 			b.global_position.x = CASAS[0].x
 			loja.abrir()
 			loja.banca = 1
-			loja.item = 0
 			loja._fala = Tema.TEXTOS.loja_primeira
 	# checkpoints
 	for i in range(checkpoint_i + 1, CHECKPOINTS.size()):
@@ -838,10 +808,13 @@ func _camera(delta_jogo: float) -> void:
 	sm.set_shader_parameter("ondas", lerpf(sm.get_shader_parameter("ondas"), 0.0 if w[1] == "mundo_sertao" else 1.0, k))
 	for i in _fundos.size():  # o fundo de longe anda devagar (parallax) e troca com o mundo
 		_fundos[i].visible = Tema.MUNDOS[i] == w
+		_sois[i].visible = _fundos[i].visible
+		_sois[i].position.y = (2.6 if i < 2 else 0.6) - (camera.global_position.y - 3.0) * 0.9
 		_fundos[i].position.x = -fposmod(camera.global_position.x * 0.35, 24.0)
 		_fundos[i].position.y = -(camera.global_position.y - 3.0) * 0.9  # longe: sobe bem menos que o mapa
 	if b.estado == "morto":
 		return
+	alvo.x = maxf(alvo.x, _volta + 7.6)
 	camera.global_position = camera.global_position.lerp(alvo, minf(1.0, 4.0 * delta))
 	sm.set_shader_parameter("horizonte", 1.6 + (camera.global_position.y - 3.0) * 0.1)  # o horizonte quase não se mexe
 	if _tremor > 0.0:  # pisão do coco de roda
@@ -1034,6 +1007,53 @@ func _salvar() -> void:
 			pegas.append(c)
 	_salvo = {"rabiscos": rab, "estrelas": estrelas, "pegas": pegas,
 		"apontador": 2 if apontador_estado == 2 else 0, "grade": is_instance_valid(grade)}
+	if get_tree().current_scene == self and not _args.has("captura"):  # teste e print não mexem no save
+		Save.gravar(self)
+
+
+## "Continuar" na capa: volta pro último checkpoint com o que já tinha (moedas, compras, colecionáveis,
+## subchefes e desafios vencidos). Pula a cena do fuá do Boi.
+func _carregar_save() -> void:
+	var d := Save.ler()
+	if d.is_empty():
+		return
+	checkpoint_i = clampi(int(d.checkpoint), 0, CHECKPOINTS.size() - 1)
+	for i in range(1, checkpoint_i + 1):
+		_virar_placa(i)
+	borracha.global_position = CHECKPOINTS[checkpoint_i]
+	estrelas = int(d.estrelas)
+	medalhas = int(d.medalhas)
+	for h in d.habilidades:
+		habilidades[h] = true
+	for i in d.pegos:
+		if int(i) < _n_fixos:
+			coletaveis[int(i)].pegar()
+	for i in mini(d.subchefes.size(), SUBCHEFES.size()):
+		if int(d.subchefes[i]) == 2:
+			_sub_estado[i] = 2
+			_sub_saida[i].queue_free()
+			for r in get_tree().get_nodes_in_group("rabisco"):
+				if r.global_position.x > SUBCHEFES[i][0] and r.global_position.x < SUBCHEFES[i][1]:
+					r.remove_from_group("rabisco")
+					r.queue_free()
+	for t in d.enigmas:
+		enigmas_feitos[t] = true
+	for q in find_children("*", "Enigma", false, false):
+		q.feito = enigmas_feitos.has(q.tipo)
+	for k in d.loja.compradas:
+		loja.compradas[int(k)] = true
+	loja.vestida = int(d.loja.vestida)
+	Personagens.pintar(borracha.m, Loja.ROUPAS[loja.vestida][2])
+	for k in d.loja.cordeis:
+		loja.cordeis[int(k)] = true
+	for k in int(d.loja.carreteis):
+		loja.carreteis += 1
+		caneta.aumentar_capacidade(capacidade())
+	_loja_vista = bool(d.loja_vista)
+	for k in range(1, int(d.mundo) + 1):
+		_fechar_volta(k)
+	if checkpoint_i > 0:
+		_args["pular_fua"] = ""
 
 
 ## Desfaz o que aconteceu depois do checkpoint. Habilidades ficam; estrelinhas pegas depois dele
@@ -1218,7 +1238,10 @@ func _boi_vencido() -> void:
 
 ## Cartão de fase quando entra num mundo novo (FASE 1 Lagoa, FASE 2 Sertão).
 func _anunciar_mundo(i: int) -> void:
+	var viajou := _mundo_visto >= 0 and i > _mundo_visto
 	_mundo_visto = i
+	if viajou:
+		await _travessia(i)
 	Musica.mundo(i)
 	hud.centro = Tema.TEXTOS["fase_%d" % (i + 1)]
 	hud.centro_sub = Tema.TEXTOS[Tema.MUNDOS[i][1]]
@@ -1228,6 +1251,40 @@ func _anunciar_mundo(i: int) -> void:
 	if not fim:
 		hud.centro = ""
 		hud.centro_sub = ""
+
+
+## Mudou de mundo: a tela escurece com o nome do lugar novo, fecha a porteira de trás (não volta mais),
+## o checkpoint passa pra frente e a tela abre já no mundo novo.
+func _travessia(i: int) -> void:
+	var b := borracha
+	b.controlavel = false
+	b.velocity.x = 0.0
+	hud.viagem = Tema.TEXTOS["viagem_%d" % i]
+	var tw := create_tween()
+	tw.tween_property(hud, "cortina", 1.0, 0.5)
+	await tw.finished
+	_fechar_volta(i)
+	for k in CHECKPOINTS.size():
+		if CHECKPOINTS[k].x > Tema.MUNDOS[i][0] and k > checkpoint_i:
+			checkpoint_i = k
+			_virar_placa(k)
+			break
+	b.global_position.x = maxf(b.global_position.x, Tema.MUNDOS[i][0] + 0.8)
+	camera.global_position.x = maxf(camera.global_position.x, _volta + 7.6)
+	_salvar()
+	await get_tree().create_timer(1.8).timeout
+	tw = create_tween()
+	tw.tween_property(hud, "cortina", 0.0, 0.6)
+	hud.viagem = ""
+	if b.estado != "morto":
+		b.controlavel = true
+
+
+func _fechar_volta(i: int) -> void:
+	var x: float = Tema.MUNDOS[i][0] - 0.6
+	if x > _volta:
+		_volta = x
+		_portao(x)
 
 
 func _terminar(boi: Apontador = null) -> void:
@@ -1247,11 +1304,14 @@ func _terminar(boi: Apontador = null) -> void:
 	boi.m.rosto.expressar("feliz")
 	boi.falar(Tema.TEXTOS.boi_amigo, 3.5)
 	await get_tree().create_timer(3.6).timeout  # o fim aparece depois da fala (senão cobre ela)
-	hud.centro = Tema.TEXTOS.fim
-	hud.centro_sub = Tema.TEXTOS.fim_sub
-	for i in 3:
-		borracha.velocity.y = 9.0
-		await get_tree().create_timer(0.7).timeout
+	if get_tree().current_scene != self:  # nos testes a fase termina aqui
+		hud.centro = Tema.TEXTOS.fim
+		return
+	hud.viagem = "E os dois voltaram juntos pro arraial..."
+	var tw := create_tween()
+	tw.tween_property(hud, "cortina", 1.0, 0.8)
+	await get_tree().create_timer(2.6).timeout
+	get_tree().change_scene_to_file("res://final.tscn")  # festa, desfile e créditos
 
 
 # ---------------------------------------------------------------- começo
@@ -1259,7 +1319,6 @@ func _terminar(boi: Apontador = null) -> void:
 ## O jogo começa direto (a abertura é o vídeo, antes de main.tscn).
 func _comecar() -> void:
 	Acess.carregar()
-	Engine.time_scale = Acess.velocidade()
 	borracha.dir = 1
 	borracha.controlavel = true
 	em_jogo = true
@@ -1272,7 +1331,7 @@ func _comecar() -> void:
 ## derruba barraca, fogueira e bandeirolas, que ficam no chão. Qualquer botão acelera a cena.
 ## Em teste/print (--x, --captura sem --cena, ou main dentro de outra cena) pula direto pro arraial destruído.
 func _fua_do_boi() -> void:
-	var pular: bool = _args.has("x") or (_args.has("captura") and not _args.has("cena")) or get_tree().current_scene != self
+	var pular: bool = _args.has("x") or _args.has("pular_fua") or (_args.has("captura") and not _args.has("cena")) or get_tree().current_scene != self
 	if pular:
 		for f in _festa:
 			_derrubar(f, 0.01)
@@ -1296,13 +1355,41 @@ func _fua_do_boi() -> void:
 		await get_tree().process_frame
 		if Input.is_action_just_pressed("pular") or Input.is_action_just_pressed("atacar") or Input.is_action_just_pressed("ui_accept"):
 			Engine.time_scale = 5.0
-	Engine.time_scale = Acess.velocidade()
+	Engine.time_scale = 1.0
 	_cena_x = NAN
+	await _demo_fita()
 	borracha.controlavel = true
 	hud.dica_temporaria("inicio_fua", "", 5.5)
 	await get_tree().create_timer(5.7).timeout
 	if not fim:  # a Pastorinha já avisa das medalhas: são raras e ficam escondidas
 		hud.dica_temporaria("dica_medalhas_inicio", "", 9.0)
+
+
+## Depois do fuá: a Pastorinha conta que as fitas do chapéu viram chão, e a fita se desenha sozinha
+## (um arco na frente do Chapéu); depois volta pro chapéu.
+func _demo_fita() -> void:
+	var b := borracha
+	b.controlavel = false
+	b.velocity = Vector3.ZERO
+	hud.dica_temporaria("historia_fitas", "", 4.5)
+	await _cena_espera(2.4)
+	var o := b.global_position
+	caneta.automatica = true
+	caneta.cursor = o + Vector3(0.4, 1.3, 0)
+	await get_tree().process_frame
+	caneta._comecar()
+	for k in 60:
+		var u := k / 59.0
+		caneta.cursor = o + Vector3(0.4 + u * 3.4, 1.3 + sin(u * PI) * 0.9, 0)
+		if caneta.desenhando:
+			caneta._continuar()
+		await get_tree().process_frame
+	caneta.terminar()
+	caneta.automatica = false
+	hud.dica_temporaria("historia_fitas2", "desenhar", 5.0)
+	await _cena_espera(3.2)
+	for t in get_tree().get_nodes_in_group("traco"):
+		caneta.sugar_traco(t)
 
 
 func _cena_espera(s: float) -> void:
@@ -1375,6 +1462,14 @@ func _capturar(caminho: String, espera: float) -> void:
 			loja.pagina = int(_args.ler) if _args.ler != "" else 0
 		elif _args.loja != "":
 			loja.banca = int(_args.loja)
+			loja.na_banca = true
+	if _args.has("desafio"):  # prévia da sala do desafio (--errou: com o aviso de erro)
+		await get_tree().create_timer(0.5).timeout
+		var q: Enigma = find_children("*", "Enigma", false, false)[int(_args.desafio)]
+		q.abrir()
+		if _args.has("errou"):
+			await get_tree().create_timer(4.0).timeout
+			q._bateu((q.ritmo[0] + 1) % 3)
 	if _args.has("legendas"):  # prévia das legendas de som
 		Acess.legendas = true
 		Musica.sfx("pulo")
