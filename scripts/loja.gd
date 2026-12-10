@@ -15,13 +15,13 @@ const ROUPAS := [  # [nome, preço, cores (copa, faixa); [] = a de sempre]
 ## [título, autor, preço, capa (arte/2d), texto (cordeis/*.txt; "" = ainda não chegou na banca)]
 const CORDEIS := [
 	["A Chegada de Lampião no Inferno", "José Pacheco", 3, "capa_lampiao_inferno", "lampiao_inferno"],
-	["O Grande Debate de Lampião com São Pedro", "José Pacheco", 3, "capa_lampiao_sao_pedro", ""],
+	["O Grande Debate de Lampião com São Pedro", "José Pacheco", 3, "capa_lampiao_sao_pedro", "debate_lampiao_sao_pedro"],
 	["A Intriga do Cachorro com o Gato", "José Pacheco", 3, "capa_cachorro_gato", "intriga_cachorro_gato"],
-	["Lampião e a Velha Feiticeira", "José Pacheco", 3, "capa_velha_feiticeira", ""],
+	["Lampião e a Velha Feiticeira", "José Pacheco", 3, "capa_velha_feiticeira", "lampiao_velha_feiticeira"],
 ]
 const CARRETEIS := 5  # quantos carretéis a banca tem (um por medalha escondida)
 const BANCAS := ["ROUPAS", "CORDÉIS", "CARRETEL"]
-const ESTROFES_POR_PAGINA := 2
+const LINHAS_POR_PAGINA := 16  # cabem 2 sextilhas/septilhas; décima vai sozinha
 
 var main
 var aberta := false
@@ -93,7 +93,7 @@ func _process(delta: float) -> void:
 	var ok := Input.is_action_just_pressed("pular") or Input.is_action_just_pressed("ui_accept")
 	var sair := Input.is_action_just_pressed("atacar") or Input.is_action_just_pressed("ui_cancel")
 	if lendo >= 0:  # leitor: ←/→ vira a página, X fecha o folheto
-		var paginas := ceili(_estrofes.size() / float(ESTROFES_POR_PAGINA)) + 1  # +1: a capa
+		var paginas := _por_pagina().size() + 1  # +1: a capa
 		if dir or ok:
 			pagina = mini(pagina + 1, paginas - 1)
 			Musica.sfx("clique", 0.1)
@@ -291,13 +291,13 @@ func _leitor(t: Control) -> void:
 	var folha := Rect2(290, 50, 700, 620)
 	t.draw_rect(folha.grow(6), Tema.CONTORNO)
 	t.draw_rect(folha, Color(0.97, 0.94, 0.84))
-	var paginas := ceili(_estrofes.size() / float(ESTROFES_POR_PAGINA)) + 1
+	var grupos := _por_pagina()
+	var paginas := grupos.size() + 1
 	if pagina == 0:
 		_capa(t, Rect2(390, 80, 500, 540), lendo, 30)
 	else:
 		var y := 110.0
-		for k in ESTROFES_POR_PAGINA:
-			var e := (pagina - 1) * ESTROFES_POR_PAGINA + k
+		for e: int in grupos[mini(pagina - 1, grupos.size() - 1)]:
 			if e >= _estrofes.size():
 				break
 			for linha in _estrofes[e].split("\n"):
@@ -306,3 +306,17 @@ func _leitor(t: Control) -> void:
 			y += 30.0
 	t.draw_string(fonte, Vector2(290, 655), "%d / %d" % [pagina + 1, paginas], HORIZONTAL_ALIGNMENT_CENTER, 700, 20, Tema.GRAFITE)
 	t.draw_string(fonte, Vector2(0, 705), Tema.TEXTOS.cordel_controles, HORIZONTAL_ALIGNMENT_CENTER, 1280, 20, Color(1, 0.97, 0.88, 0.85))
+
+
+## Estrofes de cada página do folheto: junta enquanto couber em LINHAS_POR_PAGINA.
+func _por_pagina() -> Array:
+	var grupos: Array = []
+	var linhas := 0
+	for i in _estrofes.size():
+		var n := _estrofes[i].split("\n").size() + 1
+		if grupos.is_empty() or linhas + n > LINHAS_POR_PAGINA:
+			grupos.append([])
+			linhas = 0
+		grupos[-1].append(i)
+		linhas += n
+	return grupos

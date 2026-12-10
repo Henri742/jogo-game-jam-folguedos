@@ -251,7 +251,11 @@ func _ready() -> void:
 	checar(c.tinta_max == Caneta.TINTA_MAX + main.TINTA_POR_CARRETEL and c.tinta == c.tinta_max, "carretel: cabe mais e enche (%.0f)" % c.tinta_max)
 	main.estrelas = 5
 	checar(main.loja.comprar_cordel(0) and main.estrelas == 2 and main.loja._estrofes.size() == 31, "cordel custa menos que roupa e abre pra ler")
-	checar(not main.loja.comprar_cordel(1), "cordel que não chegou não se compra")
+	var textos := 0
+	for cd in Loja.CORDEIS:
+		if FileAccess.file_exists("res://cordeis/%s.txt" % cd[4]):
+			textos += 1
+	checar(textos == Loja.CORDEIS.size(), "todos os cordéis da banca têm o texto")
 	main.loja.lendo = -1
 	# tubinho de tinta enche a PIC e volta depois
 	var tubo: Coletavel = main.coletaveis.filter(func(k): return k.tipo == "tubo")[0]

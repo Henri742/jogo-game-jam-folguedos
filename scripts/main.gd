@@ -1248,7 +1248,7 @@ func _capturar(caminho: String, espera: float) -> void:
 		estrelas = 9
 		loja.abrir()
 		if _args.has("ler"):
-			loja.comprar_cordel(0)
+			loja.comprar_cordel(int(_args.get("cordel", "0")))
 			loja.pagina = int(_args.ler) if _args.ler != "" else 0
 		elif _args.loja != "":
 			loja.banca = int(_args.loja)
