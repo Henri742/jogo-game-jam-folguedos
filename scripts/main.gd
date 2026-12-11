@@ -275,8 +275,7 @@ func _montar_fase() -> void:
 	_bloco(RIOS[2][1], 375, 2.4)
 	_bloco(377.5, ARENA[1], 2.4)
 	_bloco(ARENA[1], ARENA[1] + 3.0, 12)
-	for r in RIOS:
-		_jangada(r[0], r[1])
+	# rios do Velho Chico: sem jangada, atravessa desenhando uma ponte de fita
 	for i in SUBCHEFES.size():
 		_sub_saida.append(_portao(SUBCHEFES[i][1]))
 		_sub_entrada.append(null)
@@ -880,6 +879,9 @@ func _camera(delta_jogo: float) -> void:
 	if b.estado == "morto":
 		return
 	alvo.x = maxf(alvo.x, _volta + 7.6)
+	var mi := Tema.mundo(b.global_position.x)
+	if mi + 1 < Tema.MUNDOS.size() and is_nan(_cena_x):  # a câmera para no fim do mapa: o Chapéu sai pela borda e aí vem a viagem
+		alvo.x = minf(alvo.x, Tema.MUNDOS[mi + 1][0] - 7.6)
 	if Acess.camera_suave or rasc or not is_nan(_cena_x):  # cenas e rascunho sempre deslizam
 		camera.global_position = camera.global_position.lerp(alvo, minf(1.0, 5.0 * delta))
 	else:  # presa no Chapéu: sem arrasto nenhum
@@ -1371,7 +1373,7 @@ func _anunciar_mundo(i: int) -> void:
 func _travessia(i: int) -> void:
 	var b := chapeu
 	b.controlavel = false
-	b.velocity.x = 0.0
+	b.mover_auto = 0.0
 	hud.viagem = Tema.TEXTOS["viagem_%d" % i]
 	var tw := create_tween()
 	tw.tween_property(hud, "cortina", 1.0, 0.5)
