@@ -22,7 +22,7 @@ random.seed(3)
 # tempos casados com a narração gravada (audio/voz/abertura_N.ogg): a fala da Mestra tem ~6 s
 LEGENDAS = [[0.3, "abertura_1", 5.9], [6.3, "abertura_2", 4.1], [10.5, "abertura_3", 4.7],
             [17.4, "abertura_4", 3.4], [20.9, "abertura_5", 6.2], [27.2, "abertura_6", 2.6]]
-SONS = [[9.4, "traco"], [10.2, "pulo"], [12.6, "crac"], [13.6, "mugido"], [14.2, "poof"], [15.3, "poof"],
+SONS = [[6.6, "mugido_curto"], [9.4, "traco"], [10.2, "pulo"], [12.6, "crac"], [13.6, "mugido"], [14.2, "poof"], [15.3, "poof"],
         [18.4, "brilho"], [19.0, "pulo"], [20.4, "pulo"], [26.4, "pulo"], [27.0, "pulo"]]
 
 
@@ -35,6 +35,11 @@ for o in list(bpy.data.objects):
 sc = bpy.context.scene
 sc.render.fps = FPS
 sc.frame_start, sc.frame_end = 1, f(DURACAO)
+# --de/--ate (segundos): renderiza só um trecho, por cima dos quadros que já existem
+if "--de" in args:
+    sc.frame_start = f(float(args[args.index("--de") + 1]))
+if "--ate" in args:
+    sc.frame_end = f(float(args[args.index("--ate") + 1]))
 sc.render.resolution_x, sc.render.resolution_y = 1280, 592
 for motor in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
     try:
@@ -222,6 +227,48 @@ contra = recorte("pastorinha_contra", 1.5, (-5.2, 5.6, 0))
 for i, p in enumerate((mestra, contra)):
     driver(p, "location", 2, "abs(sin(frame*0.2 + %d))*0.18" % (i * 2))
     driver(p, "rotation_euler", 1, "0.08*sin(frame*0.2 + %d)" % (i * 2))
+
+
+def oval(nome, cor, y, esc):
+    bpy.ops.mesh.primitive_circle_add(vertices=24, radius=0.5, fill_type="NGON")
+    o = bpy.context.object
+    o.name = nome
+    for v in o.data.vertices:  # em pé, virado pra câmera
+        v.co = Vector((v.co.x * esc, 0, v.co.y * esc))
+    m = bpy.data.materials.new(nome)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = cor
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(em.outputs[0], out.inputs[0])
+    o.data.materials.append(m)
+    o.location.y = y
+    return o
+
+
+# boca da Mestra falando: oval escuro com contorno em cima do sorriso do recorte (centro do rosto, 0,94 m),
+# preso no plano dela (acompanha o pulinho e o balanço); abre e fecha só durante a fala (abertura_5)
+boca = bpy.data.objects.new("boca_mestra", None)
+bpy.context.collection.objects.link(boca)
+boca.parent = mestra
+boca.location = (0.0, -0.03, 0.94)
+for o in (oval("boca_dentro", (0.33, 0.05, 0.07, 1), 0.0, 1.0), oval("boca_contorno", (0.03, 0.02, 0.02, 1), 0.006, 1.25)):
+    o.parent = boca
+FALA = (20.95, 27.0)
+chave(boca, f(FALA[0]) - 1, scale=(0, 0, 0))
+abre = [1.0, 0.45, 0.8, 0.25, 0.9, 0.55, 0.3, 1.0, 0.6]
+q = f(FALA[0])
+k = 0
+while q < f(FALA[1]):
+    chave(boca, q, scale=(0.12, 1, 0.07 * abre[k % len(abre)]))
+    q += 3
+    k += 1
+chave(boca, f(FALA[1]), scale=(0, 0, 0))
+for fc in boca.animation_data.action.fcurves if hasattr(boca.animation_data.action, "fcurves") else []:
+    for kp in fc.keyframe_points:
+        kp.interpolation = "CONSTANT"
 
 # o chapéu de Guerreiro: primeiro só o chapéu (na cabeça do Boi), depois o Chapéu vivo
 chapeu_parado = recorte("chapeu_parado", 0.42, (0, 0, 0), nome="chapeu_parado")  # só a copa vermelha
