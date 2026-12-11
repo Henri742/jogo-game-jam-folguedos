@@ -35,6 +35,7 @@ var main
 var aberta := false
 var compradas := {0: true}
 var vestida := 0
+static var vestida_no_fim := 0  # a cena final veste o Chapéu com a roupa que ele estava usando
 var cordeis := {}  # índice -> true
 var carreteis := 0
 var banca := 0

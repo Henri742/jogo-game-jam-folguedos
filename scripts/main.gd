@@ -1450,6 +1450,7 @@ func _terminar(boi: Apontador = null) -> void:
 	var tw := create_tween()
 	tw.tween_property(hud, "cortina", 1.0, 0.8)
 	await get_tree().create_timer(2.6).timeout
+	Loja.vestida_no_fim = loja.vestida
 	get_tree().change_scene_to_file("res://final.tscn")  # festa, desfile e créditos
 
 

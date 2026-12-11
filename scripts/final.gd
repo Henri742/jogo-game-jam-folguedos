@@ -173,6 +173,10 @@ func _arraial() -> void:
 		add_child(mc)
 		_voando.append(mc)
 	chapeu = Personagens.chapeu()
+	for a in OS.get_cmdline_user_args():  # teste: --roupa=N
+		if a.begins_with("--roupa="):
+			Loja.vestida_no_fim = int(a.trim_prefix("--roupa="))
+	Personagens.pintar(chapeu, Loja.ROUPAS[clampi(Loja.vestida_no_fim, 0, Loja.ROUPAS.size() - 1)][2])
 	_seg["chapeu"] = _personagem(chapeu, -0.8, 1.3, 1.0)
 	boi = Personagens.apontador()
 	_seg["boi"] = _personagem(boi, 1.6, 1.4, -1.0)
