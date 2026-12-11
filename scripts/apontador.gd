@@ -174,6 +174,7 @@ func batalha(x0: float, x1: float, y: float) -> void:
 		main._tremor = 0.4
 		Musica.sfx("pouso", 0.0)
 		m.rosto.expressar("desmaio")
+		_onda(global_position.x, y, -lado)  # a trombada levanta uma onda de terra: pula por cima!
 		vivo = true
 		_tonto = 2.6
 		if not _dica_tonto_dada:
@@ -196,6 +197,26 @@ func batalha(x0: float, x1: float, y: float) -> void:
 	remove_from_group("chefe")
 	m.corpo.rotation.z = 0.0
 	vencido.emit()
+
+
+## Onda de terra correndo pelo chão da arena a partir da porteira; machuca quem estiver no chão.
+func _onda(x: float, y: float, sentido: float) -> void:
+	var o := Modelos.caixa(Vector3(0.55, 0.4, 0.05), Color(0.78, 0.48, 0.26))
+	main.add_child(o)
+	o.global_position = Vector3(x + sentido * 0.8, y + 0.2, 0.3)
+	var tempo := 0.0
+	while tempo < 1.8 and is_instance_valid(o) and is_instance_valid(self):
+		await get_tree().process_frame
+		var d := get_process_delta_time()
+		tempo += d
+		o.global_position.x += sentido * 6.5 * d
+		o.scale.y = 1.0 + absf(sin(tempo * 18.0)) * 0.7
+		var b = main.chapeu
+		if is_instance_valid(b) and b.estado != "morto" and absf(b.global_position.x - o.global_position.x) < 0.45 \
+				and b.global_position.y < y + 0.45:
+			b.dano(o.global_position.x)
+	if is_instance_valid(o):
+		o.queue_free()
 
 
 func levar_golpe(_dano: int, de_lado: float) -> void:

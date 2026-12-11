@@ -37,6 +37,12 @@ var _t_tiro := 1.5
 var _t_pulo := 1.0
 var _alto := 0.0  # morcego: altura onde ele paira
 var _x0 := 0.0
+# bote: perto do Chapéu o bicho para, faz a pose (garra aberta / boca aberta), avança e fecha
+var _fase := ""        # "", "prepara" ou "bote"
+var _t_fase := 0.0
+var _t_bote := 0.0     # descanso entre um bote e outro
+const PREPARA := 0.45
+const BOTE := 0.3
 
 
 func _ready() -> void:
@@ -96,6 +102,8 @@ func _physics_process(delta: float) -> void:
 	var perto: bool = absf(dx) < _dado[3] and absf(b.global_position.y - global_position.y) < 2.5 and b.estado != "morto"
 	if atordoado > 0.0:
 		velocity.x = move_toward(velocity.x, 0.0, 12.0 * delta)
+		if _fase != "":
+			_mudar_fase("", 0.0)
 	elif _dado[1] == 0.0:  # mandacaru: fica plantado e cospe espinho
 		velocity.x = 0.0
 		_t_tiro -= delta
@@ -104,6 +112,29 @@ func _physics_process(delta: float) -> void:
 			_cuspir(signf(dx))
 	else:
 		var vel: float = _dado[1]
+		_t_bote -= delta
+		if _fase == "" and perto and _t_bote <= 0.0 and is_on_floor() and absf(dx) < _dado[9].x / 2.0 + 1.5:
+			_mudar_fase("prepara", PREPARA)
+			dir = signf(dx) if absf(dx) > 0.1 else dir
+		if _fase != "":
+			_t_fase -= delta
+			if _fase == "prepara":
+				velocity.x = 0.0
+				if _t_fase <= 0.0:
+					_mudar_fase("bote", BOTE)
+					velocity.y = 3.0
+					Musica.sfx("traco", 0.1)
+			else:
+				velocity.x = dir * _dado[2] * 2.6
+				if _t_fase <= 0.0 or not _chao_a_frente():
+					_mudar_fase("", 0.0)
+					_t_bote = 1.1
+			move_and_slide()
+			position.z = 0.0
+			_animar()
+			if atordoado <= 0.0:
+				_contato(b)
+			return
 		if perto:
 			dir = signf(dx) if absf(dx) > 0.1 else dir
 			vel = _dado[2]
@@ -152,7 +183,31 @@ func _voar(delta: float, b: Chapeu, dx: float) -> void:
 		_contato(b)
 
 
+## Troca a pose do desenho: preparo (garra/boca aberta), bote (garra fechada) ou a de sempre.
+func _mudar_fase(f: String, tempo: float) -> void:
+	_fase = f
+	_t_fase = tempo
+	var nome: String = _dado[6]
+	var pose: String = {"prepara": nome + "_prepara", "bote": nome + "_bote"}.get(f, nome)
+	if not ResourceLoader.exists("res://arte/2d/%s.svg" % pose):
+		pose = nome  # o calango morde com a cara de sempre (boca fechada)
+	_desenho.texture = load("res://arte/2d/%s.svg" % pose)
+	if f == "prepara":
+		_desenho.modulate = Color(1.0, 0.75, 0.7) * _dado[5]
+
+
 func _animar() -> void:
+	if _fase == "prepara":  # tremendo e encolhido, avisando que vai pular em cima
+		visual.position.x = sin(t * 70.0) * 0.04
+		visual.scale.y = lerpf(visual.scale.y, 0.85, 0.3)
+		return
+	if _fase == "bote":
+		visual.position.x = 0.0
+		visual.scale.y = lerpf(visual.scale.y, 1.1, 0.4)
+		_desenho.modulate = _dado[5]
+		return
+	visual.position.x = 0.0
+	visual.scale.y = lerpf(visual.scale.y, 1.0, 0.3)
 	match _dado[6]:
 		"calango":  # de lado: espelha pra onde corre, corpo ondula
 			visual.scale.x = lerpf(visual.scale.x, -1.0 if dir < 0.0 else 1.0, 0.3)
@@ -200,7 +255,7 @@ func _contato(b: Chapeu) -> void:
 	if b.velocity.y < -1.0 and dy > caixa.y * 0.6 and _dado[1] > 0.0:  # caiu em cima (no mandacaru, espeta)
 		b.quicar()
 		levar_golpe(1, signf(dx) * -1.0)
-	else:
+	elif _dado[1] == 0.0 or _fase == "bote" or tipo == "morcego":  # quem anda só machuca no bote; espinho sempre
 		b.dano(global_position.x)
 
 
@@ -210,7 +265,8 @@ func levar_golpe(dano: int, de_lado: float) -> void:
 	vida -= dano
 	atordoado = 0.5
 	velocity = Vector3(de_lado * (0.0 if _dado[1] == 0.0 else 6.0), 0.0 if _dado[1] == 0.0 else 5.0, 0)
-	_farelos(10)
+	_farelos(18)
+	_faiscas()
 	if vida <= 0:
 		if randf() < CHANCE_CORACAO and not tipo.ends_with("_rei"):
 			main.soltar_coracao(global_position + Vector3(0, 0.6, 0))
@@ -222,6 +278,36 @@ func levar_golpe(dano: int, de_lado: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "scale", Vector3(1.3, 0.75, 1.0), 0.06)
 	tw.tween_property(self, "scale", Vector3.ONE, 0.15)
+
+
+## Estrelinhas brancas e amarelas espirrando de onde levou a bastonada.
+func _faiscas() -> void:
+	var p := CPUParticles3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.14, 0.14)
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mt.vertex_color_use_as_albedo = true
+	q.material = mt
+	p.mesh = q
+	p.amount = 14
+	p.lifetime = 0.35
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.spread = 180.0
+	p.initial_velocity_min = 4.0
+	p.initial_velocity_max = 8.0
+	p.gravity = Vector3.ZERO
+	p.damping_min = 10.0
+	p.damping_max = 14.0
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.4
+	p.color = Color(1.0, 0.92, 0.4)
+	main.add_child(p)
+	p.global_position = global_position + Vector3(0, _dado[9].y * 0.5, 0.2)
+	p.emitting = true
+	get_tree().create_timer(0.8).timeout.connect(p.queue_free)
 
 
 func _farelos(quantos: int) -> void:
