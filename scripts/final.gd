@@ -12,7 +12,9 @@ const FALAS := [
 const CREDITOS := [
 	["O FUÁ DO BOI", 64], ["", 20], ["um dia de folguedo alagoano", 28], ["", 40],
 	["Feito para a Game Jam de Folguedos", 26], ["", 30],
-	["JOGO, ARTE E PROGRAMAÇÃO", 34], ["Equipe do Fuá do Boi", 26], ["Godot 4 e Blender", 22], ["", 30],
+	["EQUIPE", 34], ["Henrique Leandro Ramos Silva", 30], ["", 20],
+	["JOGO, ARTE, ROTEIRO, PROGRAMAÇÃO E MÚSICA", 30], ["Henrique Leandro Ramos Silva", 26], ["", 30],
+	["FERRAMENTAS", 34], ["Godot 4, Blender e a IA Claude (Anthropic)", 24], ["", 30],
 	["CORDÉIS DA LOJINHA", 34], ["José Pacheco (domínio público)", 26], ["A Chegada de Lampião no Inferno", 22],
 	["O Grande Debate de Lampião com São Pedro", 22], ["A Intriga do Cachorro com o Gato", 22], ["Lampião e a Velha Feiticeira", 22], ["", 30],
 	["LETRA DE CORDEL", 34], ["Fonte Xilosa, de Atila Milanio", 26], ["", 30],
@@ -119,6 +121,8 @@ func _arraial() -> void:
 			s.position.y = 0.55
 			_festa.append(s)
 		add_child(s)
+		if f[0] == "bandeirolas":
+			Personagens.postes_bandeirola(self, s, f[1], 0.0)
 	# mais arraial: coqueiros e palafita no fundo, outra fileira de bandeirola, mais barraca e fogueira
 	for f in [["coqueiro", 0.02, Vector2(70, 248), -10.5, -1.2], ["coqueiro", 0.018, Vector2(70, 248), 9.8, -1.2],
 			["palafita", 0.018, Vector2(80, 178), 12.5, -1.4], ["palafita", 0.016, Vector2(80, 178), -13.0, -1.4],
@@ -128,6 +132,8 @@ func _arraial() -> void:
 		var s := Personagens.desenho(f[0], f[1], f[2], 0.0)
 		s.position += Vector3(f[3], 5.4 if f[0] == "bandeirolas" else 0.0, f[4])
 		add_child(s)
+		if f[0] == "bandeirolas":
+			Personagens.postes_bandeirola(self, s, f[1], 0.0)
 	# os bichos da viagem viraram amigos e vieram pra festa: [desenho, escala, âncora, x, cor]
 	for b in [["siri", 0.0057, Vector2(70, 100), -2.6, Color(0.96, 0.5, 0.22)], ["siri", 0.0062, Vector2(70, 100), 2.9, Color(0.5, 0.42, 0.68)],
 			["calango", 0.0065, Vector2(90, 66), -5.8, Color(0.55, 0.8, 0.35)], ["calango", 0.0068, Vector2(90, 66), 6.4, Color(0.92, 0.32, 0.22)],
@@ -350,6 +356,10 @@ func _process(delta: float) -> void:
 		var anda: bool = _correndo.get(h, false)
 		Personagens.animar_pernas(d.pernas, anda, t, minf(1.0, 12.0 * delta))
 		d.corpo.position.y = absf(sin(t * 16.0)) * 0.08 if anda else 0.0
+		if d == chapeu:  # braços como no jogo: soltos do lado, balançando ao correr (parados ficavam atravessados no corpo)
+			var bal := sin(t * 16.0) * 0.5 if anda else sin(t * 3.0) * 0.08
+			chapeu.bracos[0].rotation.z = 0.15 - bal
+			chapeu.bracos[1].rotation.z = 0.1 + bal
 	for i in gente.size():
 		gente[i].position.y = absf(sin(t * 6.0 + i)) * 0.18 if not _correndo.get(gente[i], false) else absf(sin(t * 12.0 + i)) * 0.25
 	for i in bichos.size():  # dança: siri de lado, calango aos pulinhos
@@ -406,7 +416,7 @@ func _desenhar() -> void:
 			if y < -80 or y > 800:
 				continue
 			if linha[1] >= 34:
-				Cordel.titulo(c, linha[0], Vector2(280, y), linha[1], Color(1, 0.85, 0.3))
+				Cordel.titulo(c, linha[0], Vector2(280, y), linha[1], Color(1, 0.85, 0.3), Color(0, 0, 0, 0), 1.0, 500.0)
 			else:
 				c.draw_string(f, Vector2(20, y), linha[0], HORIZONTAL_ALIGNMENT_CENTER, 520, linha[1], Cordel.CLARO)
 		c.draw_string(f, Vector2(0, 708), "%s voltar pra capa" % Cordel.botao("confirmar"), HORIZONTAL_ALIGNMENT_RIGHT, 1260, 20, Cordel.TINTA)

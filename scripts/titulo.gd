@@ -77,6 +77,8 @@ func _ready() -> void:
 		var s := Personagens.desenho(c[0], c[1], c[2], 0.0)
 		s.position += c[3]
 		add_child(s)
+		if c[0] == "bandeirolas":
+			Personagens.postes_bandeirola(self, s, c[1], 0.1)
 	chapeu = Personagens.borracha()
 	chapeu.raiz.scale = Vector3.ONE * 1.7
 	chapeu.raiz.position = Vector3(-3.5, 0.1, 0)
@@ -100,8 +102,8 @@ func _ready() -> void:
 	titulo.text = "O FUÁ DO BOI"
 	titulo.add_theme_font_override("font", fonte_titulo())
 	titulo.add_theme_font_size_override("font_size", 118)
-	titulo.add_theme_color_override("font_color", Tema.VERMELHO)
-	titulo.add_theme_color_override("font_outline_color", Color(0.07, 0.07, 0.07))
+	titulo.add_theme_color_override("font_color", Cordel.TINTA)  # tinta preta de xilogravura
+	titulo.add_theme_color_override("font_outline_color", Cordel.PAPEL)
 	titulo.add_theme_constant_override("outline_size", 34)
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo.set_anchors_preset(Control.PRESET_TOP_WIDE)
@@ -129,7 +131,7 @@ func _ready() -> void:
 		s.loop_begin = 0
 		s.loop_end = int(round(s.get_length() * s.mix_rate))
 		musica.stream = s
-		musica.volume_db = -4.0
+		musica.volume_db = linear_to_db(maxf(Musica.vol_musica, 0.0001)) - 4.0
 		add_child(musica)
 		musica.play()
 	if args.has("--config"):  # print da tela de acessibilidade
@@ -146,6 +148,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	t += delta
+	if not _saindo:  # segue o volume de música do jogo (antes ficava fixo em -4 dB)
+		musica.volume_db = linear_to_db(maxf(Musica.vol_musica, 0.0001)) - 4.0
 	var batida := t * BPM / 60.0
 	var pulo := absf(sin(batida * PI))  # um pulinho por batida
 	chapeu.raiz.position.y = 0.1 + pulo * 0.6  # o boneco inteiro pula (braço e perna vão junto)

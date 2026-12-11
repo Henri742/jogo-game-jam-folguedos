@@ -4,3 +4,4 @@
 backups/
 *.blend1
 *.tmp
+build/

@@ -54,6 +54,16 @@ static func borracha(com_vida := true) -> Dictionary:
 	return d
 
 
+## Dois postes de madeira nas pontas de um varal de bandeirolas (desenho com âncora (150, 0); o cordão
+## sai de x 0 e 300, y 6 do SVG), do chão até o cordão: o varal não fica solto no ar.
+static func postes_bandeirola(pai: Node3D, s: Sprite3D, u: float, chao: float) -> void:
+	var topo := s.position.y + 24.0 * u + 0.1  # desenho() desce o sprite 30 u (meio da textura); o cordão está a 6 u da âncora
+	for lado in [-1.0, 1.0]:
+		var p := Modelos.cilindro(0.06, 0.08, topo - chao, Color(0.5, 0.32, 0.16), 8)
+		p.position = Vector3(s.position.x + lado * 150.0 * u, (topo + chao) / 2.0, s.position.z - 0.03)
+		pai.add_child(p)
+
+
 ## Roupa (skin) do Chapéu: cores[0] na copa e cores[1] na faixa ([] = cores de sempre).
 static func pintar(d: Dictionary, cores: Array) -> void:
 	d.copa.modulate = COR_COPA if cores.is_empty() else cores[0]

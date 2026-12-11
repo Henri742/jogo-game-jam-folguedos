@@ -140,6 +140,23 @@ Print da tela: `godot --path . -- --captura=C:/print.png --x=40 --espera=2`
 (`--cabeca`, `--cabeca --sugar` e `--empurrar` mostram o desenho na cabeça, as bolhas de tinta e ela empurrando;
 com `--abertura`, o print é da abertura: `godot --path . -- --abertura --captura=C:/print.png --espera=12`)
 
+## Rodada: rolagem nos menus, zoom nos bichos, fogo, postes, nitidez
+- **Menus rolam** quando os itens não cabem (setinhas em cima/embaixo); rodapé com faixa de papel e botões em tinta preta.
+- **Analógico**: um passo por empurrada nos menus, desafios e loja (Controles.empurrou / passo_eixo).
+- **Volume**: a música da capa segue o volume de música.
+- **Nitidez**: SVGs importados com mipmaps (antes serrilhavam/borravam ao diminuir).
+- **Cursor** próprio de xilogravura (arte/2d/cursor.svg), sempre visível.
+- **Batuque** sem o clique da seleção.
+- **Pedras** de perto aparecem inteiras no chão e o Chapéu faz sombra nelas ao passar na frente.
+- **Mandacaru da divisa** menor, com flor; nome do mapa numa tabuleta de papel.
+- **Apresentação dos bichos**: o mundo congela, a câmera chega perto e o nome aparece em cima do bicho.
+- **Fitas**: na fala da Mestra a câmera chega no chapéu e um letreiro aponta "FITAS DO CHAPÉU".
+- **Brasa de Lampião**: a estrela do bastão pega fogo. **Chave de São Pedro**: planando, braços pra cima e fitinhas caindo.
+- **Bandeirolas** com postes de madeira (abertura, capa e final). Chapéu do final com os braços no lugar.
+- Créditos: Henrique Leandro Ramos Silva. Título do jogo em tinta preta.
+- export_presets.cfg (Windows, .exe com o jogo embutido em build/).
+- Prévias (não aplicadas): arte/previas/chapeu_novo.svg.
+
 ## Rodada: sem prego, controles, loja, música e final mais cheio
 - **Prego removido** do jogo todo (paredões voltaram à altura antiga). O primeiro siri saiu do começo: o 1º bicho só aparece depois da placa de bater.
 - **Dicas uma por vez**: andar → pular → beirada → desenhar → recolher a fita (no buraco) → bater → desafio/medalhas.

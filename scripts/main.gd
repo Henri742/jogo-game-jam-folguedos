@@ -159,6 +159,8 @@ var _cena_tam := 8.5  # zoom da câmera na cena (menor = mais perto)
 var _festa: Array[Dictionary] = []  # barracas, fogueira e bandeirolas que o Boi derruba
 var _loja_vista := false
 var _decor: Array = []  # [sprite, x, y da base] do cenário de perto
+var _pedras: Array[Sprite3D] = []  # pedras de perto: o Chapéu faz sombra nelas quando passa na frente
+var _sombra_pedra: MeshInstance3D
 var _fundos: Array[Node3D] = []  # coisas de longe de cada mundo (presas à câmera)
 var _sois: Array[Node3D] = []
 var _volta := -INF  # parede de quando muda de mundo: não dá pra voltar e a câmera não mostra o mundo de trás
@@ -187,13 +189,16 @@ func _ready() -> void:
 	if Save.carregar_ao_entrar and get_tree().current_scene == self:
 		_carregar_save()
 	camera.global_position = Vector3(borracha.global_position.x, 3.0, 20.0)
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if _args.has("x"):
 		borracha.global_position = Vector3(float(_args.x), float(_args.get("y", "3")), 0)
 		camera.global_position.x = borracha.global_position.x
 	_comecar()
 	if _args.has("sacar"):  # print com o lápis na mão
 		borracha._sacar()
+	if _args.has("poderes"):  # print com os cordéis de poder comprados
+		for i in 3:
+			loja.cordeis[i] = true
 	if _args.has("captura"):
 		_capturar(_args.captura, float(_args.get("espera", "2")))
 
@@ -332,8 +337,20 @@ func _estandarte(i: int) -> void:
 	l.modulate = Cordel.ENCARNADO
 	l.outline_size = 26
 	l.outline_modulate = Cordel.PAPEL
-	l.position = Vector3(x + 1.0, 6.2, -0.5)
+	l.position = Vector3(x + 6.5, 5.4, -0.5)  # longe da barreira, inteiro na tela
 	add_child(l)
+	var largura := l.text.length() * 0.62 + 1.2  # tabuleta de papel atrás do nome, com moldura de tinta
+	for k in 2:
+		var q := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(largura + 0.24 * (1 - k), 1.35 + 0.24 * (1 - k))
+		q.mesh = qm
+		var mt := StandardMaterial3D.new()
+		mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mt.albedo_color = Cordel.TINTA if k == 0 else Cordel.PAPEL
+		q.material_override = mt
+		q.position = l.position + Vector3(0, 0, -0.06 + k * 0.02)
+		add_child(q)
 
 ## Plataforma escondida no alto com o varal-quebra-cabeça; resolvido, desce uma medalha.
 func _segredo(sg: Array) -> void:
@@ -475,6 +492,8 @@ func _cenario() -> void:
 		s.position += Vector3(f[3], 4.2 if f[0] == "bandeirolas" else 0.0, f[4])
 		add_child(s)
 		_festa.append({"tipo": f[0], "no": s, "x": f[3], "caiu": false})
+		if f[0] == "bandeirolas":  # postes ficam em pé quando o Boi derruba o varal
+			Personagens.postes_bandeirola(self, s, f[1], 0.0)
 	bandeirolas = _festa[-1].no
 	# de longe: jangadas no mar (Lagoa) e paredões do cânion (Sertão), com o sol de cordel
 	for i in Tema.MUNDOS.size():
@@ -511,20 +530,59 @@ func _assentar_cenario() -> void:
 	var espaco := get_world_3d().direct_space_state
 	for d in _decor:
 		var spr: Sprite3D = d[0]
-		var meia: float = spr.get_aabb().size.x * absf(spr.scale.x) * 0.4  # perto das pontas do desenho
+		var meia: float = spr.get_aabb().size.x * absf(spr.scale.x) * 0.6  # passa um pouco das pontas: nenhum degrau tampa a pedra
 		var achou := false
 		for dx in [0.0, -1.0, 1.0, -2.0, 2.0, -3.0, 3.0]:  # procura um lugar perto onde a base inteira pisa no mesmo chão
 			var x: float = d[1] + dx
 			var ys := []
-			for px in [x - meia, x, x + meia]:
+			for px in [x - meia, x - meia * 0.5, x, x + meia * 0.5, x + meia]:
 				var hit := espaco.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(px, 20, 0), Vector3(px, -7, 0), 1))
 				ys.append(-99.0 if hit.is_empty() else hit.position.y)
 			if ys.min() > -1.0 and ys.max() - ys.min() < 0.15:
 				spr.position.x += dx
-				spr.position.y += ys[1] - 0.45 - d[2]  # base afundada atrás da beira do chão: fica claro que está atrás
+				spr.position.y += ys[2] - 0.12 - d[2]  # base só um tico atrás da beira do chão: a pedra aparece inteira
 				achou = true
 				break
 		spr.visible = achou
+		if achou and str(spr.texture.resource_path).ends_with("pedra.svg"):
+			_pedras.append(spr)
+
+
+## Sombra do Chapéu jogada na pedra de trás (um pouco pro lado e pra baixo): mostra que a pedra é cenário
+## atrás dele, não um obstáculo no caminho.
+func _sombra_na_pedra() -> void:
+	if not is_instance_valid(borracha):
+		return
+	if _sombra_pedra == null:
+		_sombra_pedra = MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(1.1, 1.5)
+		_sombra_pedra.mesh = q
+		var g := Gradient.new()
+		g.set_color(0, Color(0.08, 0.05, 0.03, 0.7))
+		g.set_color(1, Color(0.08, 0.05, 0.03, 0.0))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(0.5, 0.0)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_texture = gt
+		_sombra_pedra.material_override = m
+		add_child(_sombra_pedra)
+	var p := borracha.global_position
+	var vis := false
+	for pd in _pedras:
+		var meia := pd.get_aabb().size.x * 0.45
+		var cx := pd.global_position.x + pd.get_aabb().get_center().x
+		var topo := pd.global_position.y + pd.get_aabb().end.y
+		if absf(p.x + 0.25 - cx) < meia and p.y < topo and p.y > topo - pd.get_aabb().size.y - 0.5:
+			vis = true
+			_sombra_pedra.global_position = Vector3(p.x + 0.25, p.y + 0.65, pd.global_position.z + 0.02)
+			break
+	_sombra_pedra.visible = vis
 
 
 ## Placa de checkpoint num poste: na frente um "?"; atrás o Chapéu comemorando e um "ARRETADO!".
@@ -708,6 +766,7 @@ const _SHADER_ADESIVO := preload("res://scripts/adesivo.gdshader")
 # ---------------------------------------------------------------- laço
 
 func _process(delta: float) -> void:
+	_sombra_na_pedra()
 	_camera(delta)
 	_guias_seguir(delta)
 	if not em_jogo or fim or loja.aberta or not is_nan(_cena_x):
@@ -852,21 +911,43 @@ func pode_desenhar() -> bool:
 var _apresentados := {}
 
 
+var _apresentando := false
+
+
+## 1ª vez que um bicho aparece: tudo para, a câmera chega perto dele, o nome aparece em cima e depois volta.
 func _apresentar_bichos(x: float) -> void:
-	if hud.centro != "":
+	if hud.centro != "" or _apresentando or not is_nan(_cena_x):
 		return
 	for r in get_tree().get_nodes_in_group("rabisco"):
 		var t: String = r.tipo
 		if r.vivo and not t.ends_with("_rei") and not _apresentados.has(t) and Tema.TEXTOS.has("bicho_" + t) 				and absf(r.global_position.x - x) < 7.5:
 			_apresentados[t] = true
-			hud.centro = Tema.TEXTOS["bicho_" + t]
-			hud.centro_sub = Tema.TEXTOS["bicho_" + t + "_sub"]
-			Musica.sfx("brilho", 0.0)
-			get_tree().create_timer(2.8).timeout.connect(func():
-				if hud.centro == Tema.TEXTOS["bicho_" + t]:
-					hud.centro = ""
-					hud.centro_sub = "")
+			if get_tree().current_scene == self:  # nos testes não para nada
+				_zoom_bicho(r, t)
 			return
+
+
+func _zoom_bicho(r: Node3D, t: String) -> void:
+	_apresentando = true
+	var volta_pos := camera.global_position
+	Engine.time_scale = 0.0  # o mundo congela; só a câmera e o letreiro andam
+	var tw := create_tween().set_ignore_time_scale(true).set_parallel(true).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(camera, "global_position", Vector3(r.global_position.x, r.global_position.y + 1.1, 20.0), 0.45)
+	tw.tween_property(camera, "size", 3.4, 0.45)
+	await tw.finished
+	hud.rotulo = Tema.TEXTOS["bicho_" + t]
+	hud.rotulo_sub = Tema.TEXTOS["bicho_" + t + "_sub"]
+	hud.rotulo_pos = r.global_position + Vector3(0, 0.9, 0)
+	Musica.sfx("brilho", 0.0)
+	await get_tree().create_timer(2.4, true, false, true).timeout
+	hud.rotulo = ""
+	hud.rotulo_sub = ""
+	tw = create_tween().set_ignore_time_scale(true).set_parallel(true).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(camera, "global_position", volta_pos, 0.35)
+	tw.tween_property(camera, "size", 8.5, 0.35)
+	await tw.finished
+	Engine.time_scale = 1.0
+	_apresentando = false
 
 
 func _vivos_entre(x0: float, x1: float) -> int:
@@ -1339,10 +1420,13 @@ func _mandacaru_gigante(px: float) -> void:
 	cs.shape = bs
 	cs.position.y = alta / 2.0
 	sb.add_child(cs)
-	var d := Personagens.desenho("mandacaru", 0.032, Vector2(60, 198), -0.2)
-	d.position.x += 1.4  # puxado pra dentro do mapa novo: a câmera não passa da divisa
+	var d := Personagens.desenho("mandacaru", 0.02, Vector2(60, 198), -0.2)
+	d.position.x += 0.9  # puxado pra dentro do mapa novo: a câmera não passa da divisa
 	d.modulate = Color(0.45, 0.75, 0.42)
 	sb.add_child(d)
+	var flor := Personagens.desenho("flor_mandacaru", 0.012, Vector2(40, 40), -0.18)  # florzinha no topo
+	flor.position += Vector3(0.9, 3.9, 0)
+	sb.add_child(flor)
 	add_child(sb)
 	sb.scale = Vector3(1, 0.05, 1)
 	create_tween().tween_property(sb, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -1431,9 +1515,21 @@ func _demo_fita() -> void:
 	var b := borracha
 	b.controlavel = false
 	b.velocity = Vector3.ZERO
-	hud.dica_temporaria("historia_fitas", "", 4.5)
-	await _cena_espera(2.4)
 	var o := b.global_position
+	# zoom no chapéu: as fitas penduradas nele é que viram chão
+	_cena_x = o.x + 1.2  # Chapéu à esquerda, letreiro à direita apontando pras fitas
+	_cena_y = o.y + 0.8
+	_cena_tam = 3.4
+	hud.rotulo = "FITAS DO CHAPÉU"
+	hud.rotulo_lado = true
+	hud.rotulo_pos = o + Vector3(0.3, 0.35, 0)
+	hud.dica_temporaria("historia_fitas", "", 4.5)
+	await _cena_espera(3.0)
+	hud.rotulo = ""
+	hud.rotulo_lado = false
+	_cena_x = o.x + 2.0  # abre pra ver a fita esticar
+	_cena_y = o.y + 1.6
+	_cena_tam = 6.0
 	caneta.automatica = true
 	caneta.cursor = o + Vector3(0.4, 1.3, 0)
 	await get_tree().process_frame
@@ -1450,6 +1546,9 @@ func _demo_fita() -> void:
 	await _cena_espera(3.2)
 	for t in get_tree().get_nodes_in_group("traco"):
 		caneta.sugar_traco(t)
+	_cena_x = NAN
+	_cena_y = 3.6
+	_cena_tam = 8.5
 
 
 func _cena_espera(s: float) -> void:
@@ -1555,7 +1654,7 @@ func _capturar(caminho: String, espera: float) -> void:
 		for i in 60:
 			caneta._fitinhas(1.0)
 			await get_tree().process_frame
-	await get_tree().create_timer(espera).timeout
+	await get_tree().create_timer(espera, true, false, true).timeout  # conta mesmo com o mundo congelado (apresentação dos bichos)
 	if _args.has("perto"):
 		set_process(false)
 		hud.visible = false

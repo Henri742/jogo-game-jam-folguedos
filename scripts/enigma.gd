@@ -147,13 +147,17 @@ func fechar() -> void:
 func _input(e: InputEvent) -> void:
 	if not aberta:
 		return
+	if e is InputEventJoypadMotion and not Controles.empurrou(e):
+		return  # analógico: um passo por empurrada
 	var n: int = N[tipo]
 	if e.is_action_pressed("ui_left") or e.is_action_pressed("esquerda"):
 		cursor = posmod(cursor - 1, n)
-		Musica.sfx("clique", 0.05)
+		if tipo != "zabumba":  # no batuque o clique atrapalhava a marcação
+			Musica.sfx("clique", 0.05)
 	elif e.is_action_pressed("ui_right") or e.is_action_pressed("direita"):
 		cursor = posmod(cursor + 1, n)
-		Musica.sfx("clique", 0.05)
+		if tipo != "zabumba":  # no batuque o clique atrapalhava a marcação
+			Musica.sfx("clique", 0.05)
 	elif e.is_action_pressed("ui_accept") or e.is_action_pressed("atacar") or e.is_action_pressed("pular"):
 		_bateu(cursor)
 	elif e.is_action_pressed("ui_cancel") or e.is_action_pressed("pausa"):

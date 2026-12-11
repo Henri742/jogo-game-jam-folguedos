@@ -54,6 +54,84 @@ var _frente := PhysicsShapeQueryParameters3D.new()
 const GOLPE_ACERTO := Vector2(0.06, 0.2)  # janela em que o lápis acerta
 
 
+var _planando := false
+var _fogo: CPUParticles3D  # Brasa de Lampião: a estrela do bastão pega fogo
+var _rastro: CPUParticles3D  # planando: fitinhas coloridas caindo do chapéu
+
+
+## Faísca colorida simples: quadradinho sem luz, pintado pela rampa de cor.
+static func _emissor(tam: Vector2, rampa: Gradient, redonda := true) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	var q := QuadMesh.new()
+	q.size = tam
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var bola := Gradient.new()  # bolinha macia em vez de quadrado
+	bola.set_color(0, Color.WHITE)
+	bola.set_color(1, Color(1, 1, 1, 0))
+	bola.add_point(0.6, Color.WHITE)
+	var gt := GradientTexture2D.new()
+	gt.gradient = bola
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(0.5, 0.0)
+	if redonda:
+		m.albedo_texture = gt
+	q.material = m
+	p.mesh = q
+	p.color_ramp = rampa
+	p.emitting = false
+	return p
+
+
+func _particulas() -> void:
+	if _fogo == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.35, 0.75, 1.0])
+		g.colors = PackedColorArray([Color(1, 0.95, 0.5), Color(1, 0.6, 0.1), Color(0.85, 0.15, 0.05), Color(0.3, 0.1, 0.05, 0.0)])
+		_fogo = _emissor(Vector2(0.16, 0.16), g)
+		_fogo.amount = 28
+		_fogo.lifetime = 0.55
+		_fogo.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		_fogo.emission_sphere_radius = 0.06
+		_fogo.gravity = Vector3(0, 4.5, 0)  # chama sobe (velocidade inicial zero: o bastão espelhado virava a direção)
+		_fogo.amount = 40
+		_fogo.damping_min = 1.0
+		_fogo.damping_max = 2.0
+		_fogo.scale_amount_min = 0.6
+		_fogo.scale_amount_max = 1.3
+		add_child(_fogo)  # fora do bastão: girado/espelhado ele torcia a gravidade da chama
+		_fogo.top_level = true
+		var r := Gradient.new()
+		r.offsets = PackedFloat32Array([0.0, 0.8, 1.0])
+		r.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
+		_rastro = _emissor(Vector2(0.05, 0.16), r, false)
+		_rastro.amount = 18
+		_rastro.lifetime = 0.9
+		_rastro.color_initial_ramp = Gradient.new()  # cada fitinha de uma cor do chapéu
+		_rastro.color_initial_ramp.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
+		_rastro.color_initial_ramp.colors = PackedColorArray(Tema.FITAS.slice(0, 5))
+		_rastro.color_initial_ramp.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+		_rastro.direction = Vector3(0, -1, 0)
+		_rastro.spread = 40.0
+		_rastro.initial_velocity_min = 0.4
+		_rastro.initial_velocity_max = 1.0
+		_rastro.gravity = Vector3(0, -1.5, 0)
+		_rastro.angular_velocity_min = -300.0
+		_rastro.angular_velocity_max = 300.0
+		_rastro.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		_rastro.emission_box_extents = Vector3(0.35, 0.05, 0.0)
+		m.raiz.add_child(_rastro)
+		_rastro.position = Vector3(0, 0.3, 0.05)
+	_fogo.emitting = main.poder(0)  # estrela sempre em brasa, na mão ou nas costas
+	if _fogo.emitting:  # segue a estrela na ponta do bastão
+		_fogo.global_position = m.arma.global_transform * Vector3(0, Personagens.PONTA_GRAFITE, 0) + Vector3(0, 0, 0.05)
+	_rastro.emitting = _planando
+
+
 func _ready() -> void:
 	add_to_group("borracha")
 	collision_layer = 2
@@ -157,8 +235,10 @@ func _mover(delta: float, no_chao: bool) -> void:
 		Musica.sfx("pulo")
 	elif controlavel and Input.is_action_just_pressed("pular") and not no_chao and not pulo_ar and main.mola > 0.0:
 		_pulo_duplo()
-	if main.poder(1) and controlavel and Input.is_action_pressed("pular") and velocity.y < -2.2:  # Chave de São Pedro: o chapéu vira guarda-chuva
+	_planando = main.poder(1) and controlavel and Input.is_action_pressed("pular") and velocity.y < -2.0 and not no_chao
+	if _planando:  # Chave de São Pedro: o chapéu vira guarda-chuva
 		velocity.y = -2.2
+	_particulas()
 	if controlavel and Input.is_action_just_released("pular") and velocity.y > 0.0:
 		velocity.y *= 0.5
 	if controlavel and Input.is_action_just_pressed("atacar") and golpe < 0.0:
@@ -478,6 +558,9 @@ func _animar(delta: float) -> void:
 				frente += sin(tempo * 16.0) * (0.15 if em_mao() else 0.5)
 			elif not no_chao:
 				tras = 2.2 if velocity.y > 0.0 else 1.2
+	if _planando and golpe < 0.0:  # planando: braços pra cima segurando o chapéu como guarda-chuva, balançando
+		tras = 2.7 + sin(tempo * 10.0) * 0.15
+		frente = 2.7 - sin(tempo * 10.0) * 0.15
 	if _guardando >= 0.0:  # mão por cima do ombro, encaixando o lápis nas costas
 		frente = lerpf(0.1, -2.6, minf(1.0, _guardando / (GUARDAR * 0.7)))
 	if golpe >= 0.0:
@@ -493,7 +576,7 @@ func _animar(delta: float) -> void:
 		m.corpo.rotation.z = -0.15 if golpe > GOLPE_ACERTO.x else 0.1
 	else:
 		m.bracos[1].rotation.z = lerp_angle(m.bracos[1].rotation.z, frente, k)
-		m.corpo.rotation.z = lerp_angle(m.corpo.rotation.z, 0.0, k)
+		m.corpo.rotation.z = lerp_angle(m.corpo.rotation.z, sin(tempo * 5.0) * 0.12 if _planando else 0.0, k)  # planando: vai e vem no vento
 	_empurrando -= delta
 	if _empurrando > 0.0 and estado == "normal" and golpe < 0.0:
 		# empurrando: os dois braços esticados no desenho, tremendo de força, corpo inclinado pra frente

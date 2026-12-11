@@ -11,9 +11,37 @@ var tipo: int = Tipo.TECLADO
 var usando_controle := false
 var preferencia_generico: int = -1  # -1 = jogador ainda não escolheu
 var ultimo_dispositivo := 0
+var _empurrado := {}  # [aparelho, eixo] -> o analógico já está empurrado (só conta de novo depois de voltar ao meio)
+var _eixo_antes := {}
+
+
+## Analógico nos menus: um passo por empurrada. Só a primeira vez que passa de 0.6 conta; precisa voltar
+## pra perto do meio (< 0.3) pra contar de novo (senão cada tremidinha do eixo andava um item).
+func empurrou(e: InputEventJoypadMotion) -> bool:
+	var k := Vector2i(e.device, e.axis)
+	if absf(e.axis_value) < 0.3:
+		_empurrado.erase(k)
+		return false
+	if absf(e.axis_value) > 0.6 and not _empurrado.has(k):
+		_empurrado[k] = true
+		return true
+	return false
+
+
+## O mesmo para quem lê o eixo em _process: devolve -1/0/1 só no instante da empurrada.
+func passo_eixo(chave: String, v: float) -> int:
+	var antes: int = _eixo_antes.get(chave, 0)
+	var agora := antes
+	if absf(v) < 0.3:
+		agora = 0
+	elif absf(v) > 0.6:
+		agora = int(signf(v))
+	_eixo_antes[chave] = agora
+	return agora if agora != antes else 0
 
 
 func _ready() -> void:
+	Input.set_custom_mouse_cursor(load("res://arte/2d/cursor.svg"), Input.CURSOR_ARROW, Vector2(3, 3))  # setinha de xilogravura
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_acao("esquerda", [KEY_A, KEY_LEFT], [], [[JOY_AXIS_LEFT_X, -1.0]], [JOY_BUTTON_DPAD_LEFT])
 	_acao("direita", [KEY_D, KEY_RIGHT], [], [[JOY_AXIS_LEFT_X, 1.0]], [JOY_BUTTON_DPAD_RIGHT])

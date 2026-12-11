@@ -29,6 +29,10 @@ var centro := ""
 var boi_fala := ""   # fala do Boi: balanço grande embaixo da tela (a de cima da cabeça dele ficava escondida no fundo)
 var _boi_ate := 0.0
 var centro_sub := ""
+var rotulo := ""  # nome preso a um ponto do mundo (bicho apresentado, fitas do chapéu), com setinha pra baixo
+var rotulo_sub := ""
+var rotulo_pos := Vector3.ZERO
+var rotulo_lado := false  # cartão do lado direito do ponto, setinha pra esquerda (não tampa o que aponta)
 var _mostrando := ""
 var _pulso_estrela := 0.0
 var _pulso_tinta := 0.0
@@ -242,12 +246,14 @@ func _desenhar() -> void:
 		if viagem != "":
 			Cordel.titulo(tela, viagem, Vector2(640, 420), 54, Color(Cordel.CLARO, cortina), Color(0, 0, 0, cortina))
 	# texto grande
-	if centro != "":
+	if centro != "" and rotulo == "":  # durante o zoom num bicho, só o nome dele
 		# faixa de papel no alto, pra não tampar o Chapéu nem os bichos
 		Cordel.papel(tela, Rect2(330, 14, 620, 150 if centro_sub != "" else 104))
-		Cordel.titulo(tela, centro, Vector2(640, 92), 60, Cordel.ENCARNADO)
+		Cordel.titulo(tela, centro, Vector2(640, 92), 60, Cordel.ENCARNADO, Color(0, 0, 0, 0), 1.0, 570.0)
 		if centro_sub != "":
 			tela.draw_string(fonte, Vector2(330, 136), centro_sub, HORIZONTAL_ALIGNMENT_CENTER, 620, int(28 * Acess.escala()), Cordel.TINTA)
+	if rotulo != "":
+		_desenhar_rotulo()
 	if morte > 0.0:  # por cima de tudo, no preto da roda fechada
 		tela.draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, 0.75 * morte))
 		var titulo := Tema.TEXTOS.morte_titulo
@@ -261,6 +267,30 @@ func _desenhar() -> void:
 
 
 ## Estrelinha amarela de 5 pontas com contorno.
+func _desenhar_rotulo() -> void:
+	var p: Vector2 = main.camera.unproject_position(rotulo_pos)
+	var ts := int(24 * Acess.escala())
+	var w := clampf(maxf(Cordel.titulo_fonte.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x,
+		fonte.get_string_size(rotulo_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x) + 70.0, 300.0, 1200.0)
+	var h := 120.0 if rotulo_sub != "" else 80.0
+	var r := Rect2(clampf(p.x - w / 2.0, 10.0, 1270.0 - w), clampf(p.y - h - 40.0, 10.0, 600.0), w, h)
+	if rotulo_lado:
+		r.position = Vector2(minf(p.x + 70.0, 1270.0 - w), clampf(p.y - h / 2.0, 10.0, 600.0))
+	Cordel.papel(tela, r)
+	Cordel.titulo(tela, rotulo, Vector2(r.get_center().x, r.position.y + 60), 48, Cordel.ENCARNADO, Color(0, 0, 0, 0), 1.0, w - 40.0)
+	if rotulo_sub != "":
+		tela.draw_string(fonte, Vector2(r.position.x, r.position.y + 100), rotulo_sub, HORIZONTAL_ALIGNMENT_CENTER, w, ts, Cordel.TINTA)
+	var pulo := absf(sin(Time.get_ticks_msec() / 160.0)) * 6.0  # setinha quicando
+	if rotulo_lado:
+		var ay := r.get_center().y
+		tela.draw_colored_polygon(PackedVector2Array([Vector2(r.position.x - 6 - pulo, ay - 16), Vector2(r.position.x - 6 - pulo, ay + 16),
+			Vector2(r.position.x - 32 - pulo, ay)]), Cordel.ENCARNADO)
+		return
+	var ax := clampf(p.x, r.position.x + 30, r.end.x - 30)
+	tela.draw_colored_polygon(PackedVector2Array([Vector2(ax - 16, r.end.y + 6 + pulo), Vector2(ax + 16, r.end.y + 6 + pulo),
+		Vector2(ax, r.end.y + 30 + pulo)]), Cordel.ENCARNADO)
+
+
 func _desenhar_cartaz(a: float) -> void:
 	var r := Rect2(340, 28 - 30.0 * (1.0 - a), 600, 150)
 	Icones.caixa(tela, r, Color(1, 1, 1, 0.96 * a), Color(Tema.TINTA, a), 18, 4.0)
@@ -392,7 +422,7 @@ func pausar(p: bool) -> void:
 	else:
 		menu.visible = false
 		despausou_em = Engine.get_process_frames()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_HIDDEN
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_VISIBLE
 
 
 func _estilo_painel() -> StyleBoxFlat:
@@ -498,4 +528,4 @@ func _escolher(tipo: int) -> void:
 	popup.visible = false
 	if not menu.visible:
 		get_tree().paused = false
-		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

@@ -130,8 +130,9 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_tela.queue_redraw()
-	var esq := Input.is_action_just_pressed("esquerda")
-	var dir := Input.is_action_just_pressed("direita")
+	var h := Controles.passo_eixo("loja", Input.get_axis("esquerda", "direita"))  # um passo por empurrada
+	var esq := h < 0
+	var dir := h > 0
 	var ok := Input.is_action_just_pressed("pular") or Input.is_action_just_pressed("ui_accept")
 	var sair := Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("empurrar")
 	if lendo >= 0:  # leitor: ←/→ vira a página, X fecha o folheto
@@ -262,7 +263,8 @@ func _desenhar() -> void:
 	t.draw_rect(Rect2(0, 600, 1280, 120), Color(0, 0, 0, 0.35))
 	t.draw_string(fonte, Vector2(0, 638), "“" + _fala + "”", HORIZONTAL_ALIGNMENT_CENTER, 1280, int(24 * Acess.escala()), Color(1, 0.88, 0.55))
 	_moedas(t, Vector2(40, 672))
-	Icones.rodape(t, fonte, dica, 704, Controles.tipo, Color(1, 0.97, 0.88), int(20 * Acess.escala()))
+	t.draw_rect(Rect2(0, 688, 1280, 32), Cordel.PAPEL)  # faixa de papel: botão do controle aparece bem
+	Icones.rodape(t, fonte, dica, 711, Controles.tipo, Cordel.TINTA, int(18 * Acess.escala()))
 
 
 ## Prateleira b no salão: cabideiro de chapéus, cordão de cordéis ou estante de carretéis.
@@ -409,7 +411,8 @@ func _leitor(t: Control) -> void:
 				y += 32.0
 			y += 30.0
 	t.draw_string(fonte, Vector2(290, 655), "%d / %d" % [pagina + 1, paginas], HORIZONTAL_ALIGNMENT_CENTER, 700, 20, Tema.GRAFITE)
-	Icones.rodape(t, fonte, [["esq_dir", "virar a página"], ["voltar", "fechar o folheto"]], 704, Controles.tipo, Color(1, 0.97, 0.88), 20)
+	t.draw_rect(Rect2(0, 688, 1280, 32), Cordel.PAPEL)
+	Icones.rodape(t, fonte, [["esq_dir", "virar a página"], ["voltar", "fechar o folheto"]], 711, Controles.tipo, Cordel.TINTA, 18)
 
 
 ## Estrofes de cada página do folheto: junta enquanto couber em LINHAS_POR_PAGINA.

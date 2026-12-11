@@ -29,8 +29,11 @@ static func papel(ci: CanvasItem, r: Rect2, a := 1.0) -> void:
 
 
 ## Título em letra de cordel, centrado em `c` (linha de base), com contorno grosso.
-static func titulo(ci: CanvasItem, texto: String, c: Vector2, tam: int, cor := TINTA, contorno := Color(0, 0, 0, 0), a := 1.0) -> void:
+static func titulo(ci: CanvasItem, texto: String, c: Vector2, tam: int, cor := TINTA, contorno := Color(0, 0, 0, 0), a := 1.0, max_w := 1200.0) -> void:
 	var w := titulo_fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+	if w > max_w:  # nome comprido encolhe pra caber (a Rye é larga)
+		tam = int(tam * max_w / w)
+		w = titulo_fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
 	var p := c - Vector2(w / 2.0, 0)
 	if contorno.a > 0.0:
 		ci.draw_string_outline(titulo_fonte, p, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, maxi(6, tam / 7), Color(contorno, a * contorno.a))
