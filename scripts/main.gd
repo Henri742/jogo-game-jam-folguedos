@@ -143,6 +143,7 @@ var _portao_arena: StaticBody3D
 var _sub_entrada: Array = []
 var _sub_saida: Array = []
 var _sub_estado: Array = []
+var _mundo_cam := 0  # mapa onde a câmera pode estar: ela para na divisa até a cortina fechar
 var _mundo_visto := -1
 var _apontador: Apontador
 var _salvo := {}  # estado da fase no último checkpoint (ver _salvar)
@@ -879,7 +880,7 @@ func _camera(delta_jogo: float) -> void:
 	if b.estado == "morto":
 		return
 	alvo.x = maxf(alvo.x, _volta + 7.6)
-	var mi := Tema.mundo(b.global_position.x)
+	var mi := _mundo_cam
 	if mi + 1 < Tema.MUNDOS.size() and is_nan(_cena_x):  # a câmera para no fim do mapa: o Chapéu sai pela borda e aí vem a viagem
 		alvo.x = minf(alvo.x, Tema.MUNDOS[mi + 1][0] - 7.6)
 	if Acess.camera_suave or rasc or not is_nan(_cena_x):  # cenas e rascunho sempre deslizam
@@ -1321,7 +1322,7 @@ func _comecar_batalha() -> void:
 		hud.rotulo = Tema.TEXTOS.bicho_boi
 		hud.rotulo_sub = Tema.TEXTOS.bicho_boi_sub
 		hud.rotulo_lado = true  # do lado do Boi: o balão da fala fica embaixo
-		hud.rotulo_pos = _chefe.global_position + Vector3(1.0, 1.0, 0)
+		hud.rotulo_pos = _chefe.global_position + Vector3(1.9, 1.3, 0)
 		Musica.sfx("brilho", 0.0)
 	for k in (["boi_cena_1", "boi_cena_2", "boi_cena_3"] if get_tree().current_scene == self else []):  # nos testes pula a cena
 		if not is_instance_valid(_chefe) or chefe_estado != 1:
@@ -1354,6 +1355,8 @@ func _boi_vencido() -> void:
 ## Cartão de fase quando entra num mundo novo (FASE 1 Lagoa, FASE 2 Sertão).
 func _anunciar_mundo(i: int) -> void:
 	var viajou := _mundo_visto >= 0 and i > _mundo_visto
+	if not viajou:
+		_mundo_cam = i
 	_mundo_visto = i
 	if viajou:
 		await _travessia(i)
@@ -1378,6 +1381,7 @@ func _travessia(i: int) -> void:
 	var tw := create_tween()
 	tw.tween_property(hud, "cortina", 1.0, 0.5)
 	await tw.finished
+	_mundo_cam = i  # só agora a câmera pode entrar no mapa novo (a cortina já fechou)
 	_fechar_volta(i)
 	for k in CHECKPOINTS.size():
 		if CHECKPOINTS[k].x > Tema.MUNDOS[i][0] and k > checkpoint_i:

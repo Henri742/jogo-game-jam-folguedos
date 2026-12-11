@@ -199,7 +199,6 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		if no_chao:
 			_degrau(vx, delta)
-		_empurrar(vx)
 		_pesar()
 		if is_on_floor() and not no_chao and vy < -7.0:
 			m.corpo.scale = Vector3(1.25, 0.75, 1.1)
@@ -413,38 +412,6 @@ func _pesar() -> void:
 		if o is RigidBody3D and c.get_normal().y > 0.5:
 			(o as RigidBody3D).apply_force(Vector3(0, -PESO, 0), c.get_position() - o.global_position)
 			return
-
-
-## Segurando "empurrar" (Shift / B), empurra o desenho em que ela anda contra de lado. O desenho em que ela
-## está pisando nunca é empurrado (senão ela "surfa" nele e o leva embora).
-func _empurrar(vx: float) -> void:
-	if absf(vx) < 0.3 or not is_on_wall() or get_wall_normal().x * vx >= 0.0:
-		return
-	var pisando := []
-	for i in get_slide_collision_count():
-		var c := get_slide_collision(i)
-		if c.get_normal().y > 0.5:
-			pisando.append(c.get_collider())
-	# o Jolt nem sempre lista o desenho entre as colisões do deslize: procura o que está logo à frente
-	_frente.transform = Transform3D(Basis(), global_position + Vector3(signf(vx) * 0.08, ALTURA / 2.0 + 0.05, 0))
-	var r: RigidBody3D = null
-	for h in get_world_3d().direct_space_state.intersect_shape(_frente, 8):
-		if h.collider is RigidBody3D and not h.collider in pisando:
-			r = h.collider
-			break
-	if r == null:
-		return
-	if not (controlavel and Input.is_action_pressed("empurrar")):
-		if not _dica_empurrar_dada and absf(vx) > 3.0:
-			_dica_empurrar_dada = true
-			main.hud.dica_temporaria("dica_empurrar", "empurrar", 4.0)
-		return
-	var alvo := signf(vx) * EMPURRA_VEL
-	if absf(r.linear_velocity.x) < EMPURRA_VEL:
-		r.apply_central_impulse(Vector3((alvo - r.linear_velocity.x) * r.mass * 0.5, 0, 0))
-	velocity.x = alvo * 0.9  # vai junto, devagar
-	m.rosto.expressar("esforco", 0.2)
-	_empurrando = 0.15
 
 
 func quicar() -> void:

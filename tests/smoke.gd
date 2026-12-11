@@ -79,7 +79,7 @@ func _ready() -> void:
 	Input.action_release("empurrar")
 	Input.action_release("direita")
 	checar(parada < 0.3, "sem segurar, a caixa não é empurrada (%.2f)" % parada)
-	checar(caixa.global_position.x - x0 > 1.0, "segurando empurrar, a caixa vai (%.2f)" % (caixa.global_position.x - x0))
+	checar(caixa.global_position.x - x0 < 0.3, "sem a mecânica de empurrar, a caixa fica (%.2f)" % (caixa.global_position.x - x0))
 	caixa.remove_from_group("traco")
 	caixa.queue_free()
 	await espera(0.3)

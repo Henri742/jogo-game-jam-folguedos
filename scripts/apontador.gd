@@ -16,6 +16,7 @@ signal vencido
 var vida := 0  # batalha final
 var vivo := false  # só leva golpe quando está tonto (bateu na parede)
 var investindo := false
+var _rastro: CPUParticles3D  # poeira que segue os pés do Boi na corrida
 var _tonto := 0.0
 var _dica_tonto_dada := false
 var _y_chao := NAN  # o Boi anda no chão: os tweens só mexem em x e a altura vem do chão (pula buraco)
@@ -48,7 +49,11 @@ func _process(delta: float) -> void:
 		var b: Chapeu = main.chapeu
 		var d: Vector3 = b.global_position - global_position
 		if absf(d.x) < 1.1 and d.y > -0.6 and d.y < 1.0:
-			b.dano(global_position.x)
+			if b.invul <= 0.0:
+				b.dano(global_position.x)
+				b.velocity.y = 12.0  # chifrada: joga o Chapéu pro alto
+	if is_instance_valid(_rastro):
+		_rastro.global_position = global_position + Vector3(0, 0.15, 0.4)
 	if vivo:  # tonto: cambaleia
 		m.corpo.rotation.z = sin(t * 7.0) * 0.18
 		return
@@ -168,13 +173,19 @@ func batalha(x0: float, x1: float, y: float) -> void:
 		var vel := 8.0 if vida > 4 else 11.5
 		var destino: float = (x0 + 1.5) if lado < 0.0 else (x1 - 1.5)
 		investindo = true
+		var rastro := _fumaca(global_position, 18, 1.2)  # fumacinha atrás enquanto corre
+		rastro.emitting = true
+		_rastro = rastro
 		await _ir(Vector3(destino, y, 0), absf(destino - global_position.x) / vel)
 		investindo = false
+		_rastro = null
+		rastro.emitting = false
+		get_tree().create_timer(1.0).timeout.connect(rastro.queue_free)
 		# trombou na porteira: fica tonto
 		main._tremor = 0.4
 		Musica.sfx("pouso", 0.0)
 		m.rosto.expressar("desmaio")
-		_onda(global_position.x, y, -lado)  # a trombada levanta uma onda de terra: pula por cima!
+		_poeira_trombada(global_position.x + lado * 0.9, y)  # bateu: poeira subindo da porteira
 		vivo = true
 		_tonto = 2.6
 		if not _dica_tonto_dada:
@@ -199,24 +210,56 @@ func batalha(x0: float, x1: float, y: float) -> void:
 	vencido.emit()
 
 
-## Onda de terra correndo pelo chão da arena a partir da porteira; machuca quem estiver no chão.
-func _onda(x: float, y: float, sentido: float) -> void:
-	var o := Modelos.caixa(Vector3(0.55, 0.4, 0.05), Color(0.78, 0.48, 0.26))
-	main.add_child(o)
-	o.global_position = Vector3(x + sentido * 0.8, y + 0.2, 0.3)
-	var tempo := 0.0
-	while tempo < 1.8 and is_instance_valid(o) and is_instance_valid(self):
-		await get_tree().process_frame
-		var d := get_process_delta_time()
-		tempo += d
-		o.global_position.x += sentido * 6.5 * d
-		o.scale.y = 1.0 + absf(sin(tempo * 18.0)) * 0.7
-		var b = main.chapeu
-		if is_instance_valid(b) and b.estado != "morto" and absf(b.global_position.x - o.global_position.x) < 0.45 \
-				and b.global_position.y < y + 0.45:
-			b.dano(o.global_position.x)
-	if is_instance_valid(o):
-		o.queue_free()
+## Fumaça de poeira (só enfeite): bolinhas cor de terra que crescem e somem.
+func _fumaca(pos: Vector3, quantas: int, forca: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.45, 0.45)
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.vertex_color_use_as_albedo = true
+	var g := GradientTexture2D.new()  # bolinha macia
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	var gr := Gradient.new()
+	gr.set_color(0, Color(1, 1, 1, 1))
+	gr.set_color(1, Color(1, 1, 1, 0))
+	g.gradient = gr
+	mt.albedo_texture = g
+	q.material = mt
+	p.mesh = q
+	p.amount = quantas
+	p.lifetime = 0.7
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 70.0
+	p.initial_velocity_min = forca * 0.4
+	p.initial_velocity_max = forca
+	p.gravity = Vector3(0, 0.6, 0)
+	p.damping_min = 3.0
+	p.damping_max = 5.0
+	var cs := Curve.new()
+	cs.add_point(Vector2(0, 0.5))
+	cs.add_point(Vector2(1, 1.6))
+	p.scale_amount_curve = cs
+	var cor := Gradient.new()
+	cor.set_color(0, Color(0.86, 0.72, 0.55, 0.9))
+	cor.set_color(1, Color(0.86, 0.72, 0.55, 0.0))
+	p.color_ramp = cor
+	main.add_child(p)
+	p.global_position = pos
+	return p
+
+
+## Trombada na porteira: nuvem de poeira que sobe e some.
+func _poeira_trombada(x: float, y: float) -> void:
+	var p := _fumaca(Vector3(x, y + 0.5, 0.5), 22, 3.5)
+	p.one_shot = true
+	p.explosiveness = 0.9
+	p.emitting = true
+	get_tree().create_timer(1.5).timeout.connect(p.queue_free)
 
 
 func levar_golpe(_dano: int, de_lado: float) -> void:
