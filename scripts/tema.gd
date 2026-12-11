@@ -152,6 +152,9 @@ const TEXTOS := {
 	"bicho_calango_vermelho": "CALANGO VERMELHO", "bicho_calango_vermelho_sub": "Pula alto e te persegue de longe!",
 	"bicho_mandacaru": "MANDACARU BRABO", "bicho_mandacaru_sub": "Não anda, mas espeta: pula por cima ou bate.",
 	"bicho_mandacaru_florido": "MANDACARU FLORIDO", "bicho_mandacaru_florido_sub": "Mais grande e mais brabo que o outro.",
+	"bicho_siri_rei": "SIRI-REI", "bicho_siri_rei_sub": "O rei da Lagoa: grandão, pula e pisa forte!",
+	"bicho_calango_rei": "CALANGO-REI", "bicho_calango_rei_sub": "Dono do Sertão: corre e pula de longe!",
+	"bicho_boi": "BOI DO REISADO", "bicho_boi_sub": "O dono da festa! Desvia e bate quando ele cansar.",
 	"bicho_morcego": "MORCEGO DO VELHO CHICO", "bicho_morcego_sub": "Voa em onda. Bate quando ele descer.",
 	# abertura (vídeo do Blender)
 	"abertura_1": "Dia de São João no arraial da Lagoa: bandeirola no varal, zabumba tocando...",

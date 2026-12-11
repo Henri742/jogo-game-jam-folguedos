@@ -830,7 +830,6 @@ func _process(delta: float) -> void:
 	if apontador_estado == 2 and is_instance_valid(grade) and _vivos_entre(GATILHO_APONTADOR - 4.0, X_GRADE) == 0:
 		_abrir_grade()
 	_subchefes(x)
-	_apresentar_bichos(x)
 	if chefe_estado == 0 and x >= ARENA[0] + 2.0:
 		_comecar_batalha()
 	if Tema.mundo(x) > _mundo_visto:  # só anuncia indo pra frente (voltar encostado na barreira não conta)
@@ -905,26 +904,6 @@ func pode_desenhar() -> bool:
 	return em_jogo and not fim and chapeu.estado != "morto" and not get_tree().paused and not loja.aberta
 
 
-## Primeira vez que um bicho aparece perto: cartão com o nome dele e o jeito de lidar.
-var _apresentados := {}
-
-
-var _apresentando := false
-
-
-## 1ª vez que um bicho aparece: tudo para, a câmera chega perto dele, o nome aparece em cima e depois volta.
-func _apresentar_bichos(x: float) -> void:
-	if hud.centro != "" or _apresentando or not is_nan(_cena_x):
-		return
-	for r in get_tree().get_nodes_in_group("rabisco"):
-		var t: String = r.tipo
-		if r.vivo and not t.ends_with("_rei") and not _apresentados.has(t) and Tema.TEXTOS.has("bicho_" + t) 				and absf(r.global_position.x - x) < 7.5:
-			_apresentados[t] = true
-			if get_tree().current_scene == self:  # nos testes não para nada
-				_zoom_bicho(r, t)
-			return
-
-
 ## Câmera chega na lojinha, a Mestra explica o que tem lá e como entra; depois o jogador entra quando quiser.
 func _chamar_loja() -> void:
 	var b := chapeu
@@ -948,29 +927,6 @@ func _chamar_loja() -> void:
 	_cena_tam = 8.5
 	if is_instance_valid(b) and b.estado != "morto":
 		b.controlavel = true
-
-
-func _zoom_bicho(r: Node3D, t: String) -> void:
-	_apresentando = true
-	var volta_pos := camera.global_position
-	Engine.time_scale = 0.0  # o mundo congela; só a câmera e o letreiro andam
-	var tw := create_tween().set_ignore_time_scale(true).set_parallel(true).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(camera, "global_position", Vector3(r.global_position.x, r.global_position.y + 1.1, 20.0), 0.45)
-	tw.tween_property(camera, "size", 3.4, 0.45)
-	await tw.finished
-	hud.rotulo = Tema.TEXTOS["bicho_" + t]
-	hud.rotulo_sub = Tema.TEXTOS["bicho_" + t + "_sub"]
-	hud.rotulo_pos = r.global_position + Vector3(0, 0.9, 0)
-	Musica.sfx("brilho", 0.0)
-	await get_tree().create_timer(2.4, true, false, true).timeout
-	hud.rotulo = ""
-	hud.rotulo_sub = ""
-	tw = create_tween().set_ignore_time_scale(true).set_parallel(true).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(camera, "global_position", volta_pos, 0.35)
-	tw.tween_property(camera, "size", 8.5, 0.35)
-	await tw.finished
-	Engine.time_scale = 1.0
-	_apresentando = false
 
 
 func _vivos_entre(x0: float, x1: float) -> int:
@@ -1030,8 +986,14 @@ func _apresentar_sub(sc: Array) -> void:
 		await get_tree().create_timer(0.6).timeout
 		_tremor = 0.4
 		Musica.sfx("pouso", 0.0)
-		Musica.sfx("mugido_curto", 0.0)
-		await get_tree().create_timer(0.9).timeout
+		if is_instance_valid(rei) and Tema.TEXTOS.has("bicho_" + rei.tipo):  # chefe: nome dele em cima, como num letreiro
+			hud.rotulo = Tema.TEXTOS["bicho_" + rei.tipo]
+			hud.rotulo_sub = Tema.TEXTOS["bicho_" + rei.tipo + "_sub"]
+			hud.rotulo_pos = rei.global_position + Vector3(0, rei._dado[9].y + 0.3, 0)
+			Musica.sfx("brilho", 0.0)
+		await get_tree().create_timer(2.4).timeout
+		hud.rotulo = ""
+		hud.rotulo_sub = ""
 		_cena_x = NAN
 		_cena_tam = 8.5
 		_cena_y = 3.6
@@ -1355,6 +1317,12 @@ func _comecar_batalha() -> void:
 	_cena_x = ARENA[1] - 1.9
 	_cena_y = 2.7  # o Boi fica no alto da tela; o balão da fala embaixo
 	_cena_tam = 3.6
+	if get_tree().current_scene == self:
+		hud.rotulo = Tema.TEXTOS.bicho_boi
+		hud.rotulo_sub = Tema.TEXTOS.bicho_boi_sub
+		hud.rotulo_lado = true  # do lado do Boi: o balão da fala fica embaixo
+		hud.rotulo_pos = _chefe.global_position + Vector3(1.0, 1.0, 0)
+		Musica.sfx("brilho", 0.0)
 	for k in (["boi_cena_1", "boi_cena_2", "boi_cena_3"] if get_tree().current_scene == self else []):  # nos testes pula a cena
 		if not is_instance_valid(_chefe) or chefe_estado != 1:
 			break
@@ -1363,6 +1331,9 @@ func _comecar_batalha() -> void:
 		await _cena_espera(3.2)
 		await get_tree().process_frame  # a mesma tecla não pula duas falas de uma vez
 	hud.boi_fala = ""
+	hud.rotulo = ""
+	hud.rotulo_sub = ""
+	hud.rotulo_lado = false
 	_cena_tam = 8.5
 	_cena_y = 3.6
 	_cena_x = NAN

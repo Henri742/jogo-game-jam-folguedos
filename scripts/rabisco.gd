@@ -58,8 +58,11 @@ func _ready() -> void:
 	_desenho.modulate = _dado[5]
 	visual.add_child(_desenho)
 	if tipo.ends_with("_rei"):  # coroinha de papel em cima do subchefe
-		var coroa := Modelos.caixa(Vector3(0.6, 0.25, 0.02), Color(0.97, 0.78, 0.12))
-		coroa.position = Vector3(0, caixa.y * 0.8, -0.05)  # atrás do desenho: só a ponta aparece acima da cabeça
+		# coroa de pontas na cabeça (a cabeça do calango fica na frente do corpo)
+		var onde := Vector2(0.62, 0.62) if tipo == "calango_rei" else Vector2(0.0, 1.26)
+		var coroa := Personagens.desenho("coroa", 0.011, Vector2(32, 42), 0.02)
+		coroa.position += Vector3(onde.x, onde.y, 0)
+		coroa.rotation.z = -0.12 if tipo == "calango_rei" else 0.0
 		visual.add_child(coroa)
 	_alto = position.y
 	_x0 = position.x
