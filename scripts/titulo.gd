@@ -109,7 +109,7 @@ func _ready() -> void:
 	titulo.pivot_offset = Vector2(640, 70)
 	tela.add_child(titulo)
 	var sub := Label.new()
-	sub.text = "uma noite de folguedo alagoano"
+	sub.text = "um dia de folguedo alagoano"
 	sub.add_theme_font_size_override("font_size", 34)
 	sub.add_theme_color_override("font_color", Color(0.07, 0.07, 0.07))
 	sub.add_theme_color_override("font_outline_color", Color(1, 0.97, 0.88))

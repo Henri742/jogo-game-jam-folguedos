@@ -223,7 +223,7 @@ for i, p in enumerate((mestra, contra)):
     driver(p, "rotation_euler", 1, "0.08*sin(frame*0.2 + %d)" % (i * 2))
 
 # o chapéu de Guerreiro: primeiro só o chapéu (na cabeça do Boi), depois o Chapéu vivo
-chapeu_parado = recorte("chapeu_parado", 0.75, (0, 0, 0), nome="chapeu_parado")
+chapeu_parado = recorte("chapeu_parado", 0.42, (0, 0, 0), nome="chapeu_parado")  # só a copa vermelha
 chapeu = recorte("chapeu", 1.25, (0.4, 3.0, 0), nome="chapeu")
 chapeu_susto = recorte("chapeu_susto", 1.25, (0.4, 3.0, 0), nome="chapeu_susto")
 boi = recorte("boi", 1.5, (1.8, 4.6, 0), nome="boi")
@@ -262,8 +262,8 @@ CAM = [
     (13.5, (0.8, -2.8, 1.7), (1.6, 4.4, 1.3)),    # CORTE: o Boi se espanta e o chapéu cai
     (15.8, (3.5, -3.0, 1.8), (7.0, 4.6, 1.0)),    # o Boi foge
     (16.6, (3.5, -3.0, 1.8), (9.0, 4.6, 1.0)),
-    (16.7, (0.6, 0.6, 0.8), (0.4, 3.0, 0.5)),     # CORTE: o chapéu caído no chão
-    (20.8, (0.2, 0.2, 0.9), (0.2, 3.0, 0.6)),
+    (16.7, (0.5, -0.6, 0.7), (0.4, 3.0, 0.4)),     # CORTE: o chapéu caído no chão
+    (20.8, (0.4, -1.6, 1.0), (0.4, 3.0, 0.6)),
     (21.0, (-0.6, -1.5, 1.3), (-0.4, 3.4, 0.8)),  # a Mestra chega e fala com ele
     (25.8, (-0.6, -1.5, 1.3), (-0.2, 3.4, 0.8)),
     (29.8, (6.0, -4.0, 1.6), (9.0, 3.4, 0.8)),    # o Chapéu vai embora atrás do Boi
@@ -281,7 +281,7 @@ for o in (cam, alvo):
 
 # o chapéu na cabeça do Boi (filho dele) enquanto ele dança
 chapeu_parado.parent = boi
-chave(chapeu_parado, 1, location=(0.25, -0.02, 1.32), rotation_euler=(0, 0, 0))
+chave(chapeu_parado, 1, location=(0.58, -0.03, 1.2), rotation_euler=(0, 0, 0))
 mostra(chapeu, 1, False)
 mostra(chapeu_susto, 1, False)
 mostra(boi_susto, 1, False)
@@ -346,10 +346,10 @@ for q in range(f(14.3), f(16.6), 2):
     chave(boi_susto, q, location=(2.2 + k * 14.0, 4.6, abs(math.sin(k * 16)) * 0.45),
           rotation_euler=(0, math.sin(k * 16) * 0.18, 0))
 mostra(boi_susto, 16.6, False)  # sumiu: daqui pra frente o Boi não aparece mais
-chave(chapeu_parado, f(13.5), location=(0.25, -0.02, 1.32), rotation_euler=(0, 0, 0))
+chave(chapeu_parado, f(13.5), location=(0.58, -0.03, 1.2), rotation_euler=(0, 0, 0))
 chapeu_parado.keyframe_insert("location", frame=f(13.5))
 # o chapéu sai do Boi (vira objeto solto no mundo) e cai rodando até o chão
-solto = recorte("chapeu_parado", 0.75, (1.9, 4.6, 1.4), nome="chapeu_solto")
+solto = recorte("chapeu_parado", 0.42, (1.9, 4.6, 1.4), nome="chapeu_solto")
 mostra(solto, 1, False)
 mostra(chapeu_parado, 13.6, False)
 mostra(solto, 13.6, True)

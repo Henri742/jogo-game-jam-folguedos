@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="190" viewBox="0 0 100 95" stroke-linejoin="round" stroke-linecap="round">
+<!-- coração de xilogravura: vermelho com talhos claros e contorno de tinta -->
+<path d="M50 88 C20 66 4 50 6 30 C8 12 30 4 50 22 C70 4 92 12 94 30 C96 50 80 66 50 88 Z" fill="#e8262b" stroke="#111" stroke-width="6"/>
+<path d="M22 30 Q24 20 34 18" fill="none" stroke="#fde7c8" stroke-width="5"/>
+<path d="M40 60 l8 6 M54 56 l8 6 M30 48 l7 5" fill="none" stroke="#8f1214" stroke-width="3"/>
+</svg>

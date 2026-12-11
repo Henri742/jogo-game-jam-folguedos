@@ -118,7 +118,7 @@ func _draw() -> void:
 	var alt := 46.0 * esc
 	var topo_txt := 150.0 if subtitulo != "" else 110.0
 	var h := topo_txt + itens.size() * alt + 70.0
-	var r := Rect2(640 - largura / 2.0, clampf(centro_y - h / 2.0, 10.0, 700.0 - h), largura, minf(h, 690.0))
+	var r := Rect2(640 - largura / 2.0, clampf(centro_y - h / 2.0, 6.0, 688.0 - h), largura, minf(h, 682.0))
 	if escurecer:
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, 0.55))
 	Cordel.papel(self, r)
@@ -147,6 +147,6 @@ func _draw() -> void:
 		y += alt
 	if extra.is_valid():
 		extra.call(self, itens[sel], r)
-	var dica := "%s escolher    %s mudar    %s confirmar    %s voltar" % [Cordel.botao("cima") + "/" + Cordel.botao("baixo"),
-		Cordel.botao("esq_dir"), Cordel.botao("confirmar"), Cordel.botao("voltar")]
-	draw_string(Cordel.texto_fonte, Vector2(0, 708), dica, HORIZONTAL_ALIGNMENT_CENTER, 1280, int(18 * esc), Cordel.CLARO)
+	draw_rect(Rect2(0, 694, 1280, 26), Color(0, 0, 0, 0.75))  # faixa escura: os botões não somem no papel
+	Icones.rodape(self, Cordel.texto_fonte, [["cima_baixo", "escolher"], ["esq_dir", "mudar"], ["confirmar", "confirmar"],
+		["voltar", "voltar"]], 713, Controles.tipo, Cordel.CLARO, int(15 * esc))

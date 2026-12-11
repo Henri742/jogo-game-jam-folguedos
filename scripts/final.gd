@@ -10,7 +10,7 @@ const FALAS := [
 	["CHAPÉU", "Arretado! Agora o folguedo vai até o sol raiar!"],
 ]
 const CREDITOS := [
-	["O FUÁ DO BOI", 64], ["", 20], ["uma noite de folguedo alagoano", 28], ["", 40],
+	["O FUÁ DO BOI", 64], ["", 20], ["um dia de folguedo alagoano", 28], ["", 40],
 	["Feito para a Game Jam de Folguedos", 26], ["", 30],
 	["JOGO, ARTE E PROGRAMAÇÃO", 34], ["Equipe do Fuá do Boi", 26], ["Godot 4 e Blender", 22], ["", 30],
 	["CORDÉIS DA LOJINHA", 34], ["José Pacheco (domínio público)", 26], ["A Chegada de Lampião no Inferno", 22],
@@ -41,6 +41,8 @@ var _confete: Array[Node3D] = []
 var _festa: Array[Sprite3D] = []
 var _folhas: Array[Node3D] = []  # folhas de porta do casarão
 var _saindo := false
+var bichos: Array[Node3D] = []  # os bichos da viagem, agora amigos, dançando na festa
+var _voando: Array[Node3D] = []  # morcegos rodando em cima do arraial
 
 
 func _ready() -> void:
@@ -68,6 +70,7 @@ func _ready() -> void:
 	_tela.draw.connect(_desenhar)
 	camada.add_child(_tela)
 	Musica.tocar(Musica.Estado.VITORIA)
+	get_tree().create_timer(2.4).timeout.connect(func(): if not _saindo: Musica.tocar_faixa("musica_final"))
 	_roteiro()
 	var args := OS.get_cmdline_user_args()
 	for a in args:  # print: --captura=arquivo --espera=segundos
@@ -116,6 +119,33 @@ func _arraial() -> void:
 			s.position.y = 0.55
 			_festa.append(s)
 		add_child(s)
+	# mais arraial: coqueiros e palafita no fundo, outra fileira de bandeirola, mais barraca e fogueira
+	for f in [["coqueiro", 0.02, Vector2(70, 248), -10.5, -1.2], ["coqueiro", 0.018, Vector2(70, 248), 9.8, -1.2],
+			["palafita", 0.018, Vector2(80, 178), 12.5, -1.4], ["palafita", 0.016, Vector2(80, 178), -13.0, -1.4],
+			["barraca", 0.016, Vector2(80, 150), -10.0, -0.8], ["barraca", 0.016, Vector2(80, 150), 9.0, -0.8],
+			["fogueira", 0.011, Vector2(50, 106), 7.6, -0.5], ["bandeirolas", 0.02, Vector2(150, 0), -12.0, -0.9],
+			["bandeirolas", 0.02, Vector2(150, 0), 0.0, -0.9], ["bandeirolas", 0.02, Vector2(150, 0), 12.0, -0.9]]:
+		var s := Personagens.desenho(f[0], f[1], f[2], 0.0)
+		s.position += Vector3(f[3], 5.4 if f[0] == "bandeirolas" else 0.0, f[4])
+		add_child(s)
+	# os bichos da viagem viraram amigos e vieram pra festa: [desenho, escala, âncora, x, cor]
+	for b in [["siri", 0.0057, Vector2(70, 100), -2.6, Color(0.96, 0.5, 0.22)], ["siri", 0.0062, Vector2(70, 100), 2.9, Color(0.5, 0.42, 0.68)],
+			["calango", 0.0065, Vector2(90, 66), -5.8, Color(0.55, 0.8, 0.35)], ["calango", 0.0068, Vector2(90, 66), 6.4, Color(0.92, 0.32, 0.22)],
+			["mandacaru", 0.007, Vector2(60, 198), -8.2, Color(0.45, 0.75, 0.42)], ["siri", 0.011, Vector2(70, 100), -7.0, Color(0.88, 0.22, 0.2)],
+			["calango", 0.012, Vector2(90, 66), 8.2, Color(0.95, 0.55, 0.1)]]:
+		var h := Node3D.new()
+		var s := Personagens.desenho(b[0], b[1], b[2], 0.0)
+		s.modulate = b[4]
+		h.add_child(s)
+		h.position = Vector3(b[3], 0, 0.05)
+		h.scale.x = 1.0 if b[3] < 0.0 else -1.0
+		add_child(h)
+		bichos.append(h)
+	for k in 3:
+		var mc := Personagens.desenho("morcego", 0.0055, Vector2(80, 44), 0.0)
+		mc.modulate = Color(0.55, 0.45, 0.75)
+		add_child(mc)
+		_voando.append(mc)
 	chapeu = Personagens.borracha()
 	_seg["chapeu"] = _personagem(chapeu, -0.8, 1.3, 1.0)
 	boi = Personagens.apontador()
@@ -183,7 +213,7 @@ func _roteiro() -> void:
 	boi.rosto.padrao = "risada"
 	chapeu.rosto.padrao = "feliz"
 	for k in 3:  # todo mundo pula comemorando
-		for n in [_seg.chapeu, _seg.boi] + gente:
+		for n in [_seg.chapeu, _seg.boi] + gente + bichos:
 			var tw := create_tween()
 			tw.tween_property(n, "position:y", 1.0, 0.22).set_ease(Tween.EASE_OUT)
 			tw.tween_property(n, "position:y", 0.0, 0.22).set_ease(Tween.EASE_IN)
@@ -191,17 +221,17 @@ func _roteiro() -> void:
 		await _esperar(0.55)
 	# desfile: todo mundo em fila, da esquerda pra direita, com confete
 	_cartaz = "O DESFILE DO FOLGUEDO"
-	var fila: Array = [_seg.boi, _seg.chapeu] + gente
+	var fila: Array = [_seg.boi, _seg.chapeu] + gente + bichos
 	create_tween().tween_property(self, "_escuro", 1.0, 0.4)
 	await _esperar(0.45)
 	for i in fila.size():
-		fila[i].position.x = -9.0 - i * 1.7
+		fila[i].position.x = -9.0 - i * 1.25
 		fila[i].scale.x = absf(fila[i].scale.x)
 		_correndo[fila[i]] = true
 	create_tween().tween_property(self, "_escuro", 0.0, 0.4)
 	_confetes()
 	for n in fila:
-		create_tween().tween_property(n, "position:x", n.position.x + 20.0, 9.0)
+		create_tween().tween_property(n, "position:x", n.position.x + 24.0, 9.2)
 	await _esperar(5.0)
 	_cartaz = ""
 	await _esperar(4.2)
@@ -322,6 +352,14 @@ func _process(delta: float) -> void:
 		d.corpo.position.y = absf(sin(t * 16.0)) * 0.08 if anda else 0.0
 	for i in gente.size():
 		gente[i].position.y = absf(sin(t * 6.0 + i)) * 0.18 if not _correndo.get(gente[i], false) else absf(sin(t * 12.0 + i)) * 0.25
+	for i in bichos.size():  # dança: siri de lado, calango aos pulinhos
+		if not _correndo.get(bichos[i], false):
+			bichos[i].position.y = absf(sin(t * 5.0 + i * 1.3)) * 0.22
+			bichos[i].rotation.z = sin(t * 4.0 + i) * 0.12
+		else:
+			bichos[i].position.y = absf(sin(t * 12.0 + i)) * 0.25
+	for i in _voando.size():
+		_voando[i].position = Vector3(cos(t * 0.9 + i * 2.1) * 6.0, 6.2 + sin(t * 2.3 + i) * 0.6, -0.6)
 	for c in _confete:
 		c.position.y -= delta * 2.0
 		c.rotation.z += delta * 4.0
@@ -340,7 +378,9 @@ func _capa() -> void:
 	_saindo = true
 	var tw := create_tween()
 	tw.tween_property(self, "_escuro", 1.0, 0.8)
-	tw.tween_callback(func(): get_tree().change_scene_to_file("res://titulo.tscn"))
+	tw.tween_callback(func():
+		Musica.sem_faixa(false)
+		get_tree().change_scene_to_file("res://titulo.tscn"))
 
 
 func _desenhar() -> void:

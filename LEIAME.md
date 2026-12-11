@@ -140,6 +140,20 @@ Print da tela: `godot --path . -- --captura=C:/print.png --x=40 --espera=2`
 (`--cabeca`, `--cabeca --sugar` e `--empurrar` mostram o desenho na cabeça, as bolhas de tinta e ela empurrando;
 com `--abertura`, o print é da abertura: `godot --path . -- --abertura --captura=C:/print.png --espera=12`)
 
+## Rodada: sem prego, controles, loja, música e final mais cheio
+- **Prego removido** do jogo todo (paredões voltaram à altura antiga). O primeiro siri saiu do começo: o 1º bicho só aparece depois da placa de bater.
+- **Dicas uma por vez**: andar → pular → beirada → desenhar → recolher a fita (no buraco) → bater → desafio/medalhas.
+- **Bichos apresentados** com nome e jeito de lidar na 1ª vez que aparecem; **coração** cai de bicho apagado (20%).
+- **Controle**: A confirma e B volta em todos os menus (o Godot 4.7 não liga botão nenhum em ui_accept/ui_cancel). Menus, loja e portas desenham o botão de verdade (tecla ou botão do controle) em vez de setas/letras.
+- **Andar sem tranco**: interpolação de física ligada e câmera seguindo a posição interpolada; "Câmera com arrasto" desligada prende a câmera no Chapéu.
+- **Loja pausa o mundo** (ninguém morde o Chapéu lá dentro); chapéus e carretel da loja usam os mesmos desenhos do jogo; capas de cordel novas em arte/capas/.
+- **Fundo**: sem véu branco; jangadas e pedras de longe são recortes opacos com borda de papel branco (scripts/adesivo.gdshader), pequenos no horizonte.
+- **Travessia**: o nome do mapa só aparece indo pra frente; a barreira de volta é um mandacaru gigante (não espeta); letreiro do mapa em letra de cordel.
+- **Música**: faixas novas geradas em tools/gen_audio.gd: musica_enigma (desafios), musica_batuque (marcação; o ritmo da zabumba cai no tempo dela) e musica_final (festa do final).
+- **Final**: bichos da viagem viram amigos e dançam, morcegos voando, mais barracas/coqueiros/bandeirolas.
+- **Abertura**: só a copa vermelha fica na cabeça do Boi; ela cai e a parte amarela aparece quando o chapéu ganha vida.
+- **Boi**: rabo preso no corpo, chifres inteiros, boca no meio do focinho, pernas atrás da saia. Chapéu voltou aos braços e pernas de antes.
+
 ## Rodada: prego, ritmo das dicas, gravura, abertura de dia
 - **Prego de verdade** (tábua, haste e cabeça de ferro): 4 pregos (x 56, 106.8, 215.2, 314.8). Os três novos ficam diante de paredões altos que só se sobe com a gangorra da fita.
 - **Dicas uma por vez**: o desafio zabumba passou para x 85; medalhas só são explicadas perto dele; a primeira medalha explica o que é e para que serve.

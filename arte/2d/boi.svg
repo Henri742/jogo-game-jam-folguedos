@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="600" height="540" viewBox="0 0 300 270" stroke-linejoin="round" stroke-linecap="round">
-<path d="M8 96 Q0 60 20 46" fill="none" stroke="#111" stroke-width="10"/>
-<g stroke="#111" stroke-width="2.5" fill="#1c9a4c"><path d="M20 46 q-14 -6 -12 -18 q12 2 12 18 Z M20 46 q4 -16 16 -14 q-2 12 -16 14 Z"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="612" height="540" viewBox="0 0 306 270" stroke-linejoin="round" stroke-linecap="round">
+<path d="M24 104 Q4 84 10 58 Q14 46 22 42" fill="none" stroke="#111" stroke-width="10"/>
+<g stroke="#111" stroke-width="2.5" fill="#1c9a4c"><path d="M22 42 q-14 -6 -12 -18 q12 2 12 18 Z M22 42 q4 -16 16 -14 q-2 12 -16 14 Z"/></g>
 <path d="M30 140 L22 246 Q36 256 48 246 Q60 256 72 246 Q84 256 96 246 Q108 256 120 246 Q132 256 144 246 Q156 256 168 246 Q180 256 192 246 Q204 256 216 246 Q228 256 238 246 L226 140 Z" fill="#1d6fd8" stroke="#111" stroke-width="6"/>
 <path d="M26 200 L232 200 L234 222 L24 222 Z" fill="#f6c21a" stroke="#111" stroke-width="4"/>
 <g fill="#e8262b"><path d="M40 202 l10 18 l10 -18 Z M80 202 l10 18 l10 -18 Z M120 202 l10 18 l10 -18 Z M160 202 l10 18 l10 -18 Z M200 202 l10 18 l10 -18 Z"/></g>
@@ -14,8 +14,8 @@
 <path d="M208 70 Q188 62 186 76 Q198 84 212 80 Z" fill="#1a1a1a" stroke="#111" stroke-width="4"/>
 <ellipse cx="272" cy="112" rx="24" ry="17" fill="#f3d6a8" stroke="#111" stroke-width="5"/>
 <ellipse cx="280" cy="108" rx="3" ry="4" fill="#111"/><ellipse cx="266" cy="108" rx="3" ry="4" fill="#111"/>
-<path d="M232 46 Q216 22 230 4" fill="none" stroke="#111" stroke-width="13"/><path d="M232 46 Q216 22 230 4" fill="none" stroke="#f3e6c8" stroke-width="7"/>
-<path d="M276 42 Q292 18 282 0" fill="none" stroke="#111" stroke-width="13"/><path d="M276 42 Q292 18 282 0" fill="none" stroke="#f3e6c8" stroke-width="7"/>
+<path d="M232 46 Q218 26 230 11" fill="none" stroke="#111" stroke-width="13"/><path d="M232 46 Q218 26 230 11" fill="none" stroke="#f3e6c8" stroke-width="7"/>
+<path d="M276 42 Q290 22 282 9" fill="none" stroke="#111" stroke-width="13"/><path d="M276 42 Q290 22 282 9" fill="none" stroke="#f3e6c8" stroke-width="7"/>
 <g stroke="#111" stroke-width="2.5"><path d="M224 30 l-14 30 l8 2 Z M226 32 l-2 32 l8 -2 Z" fill="#f6c21a"/><path d="M282 26 l14 32 l-8 2 Z M280 28 l0 32 l8 -2 Z" fill="#e8262b"/></g>
 <g stroke="#111" stroke-width="3"><circle cx="254" cy="42" r="10" fill="#e8262b"/><circle cx="254" cy="42" r="4" fill="#f6c21a"/></g>
 </svg>

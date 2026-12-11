@@ -106,14 +106,6 @@ func _ready() -> void:
 	checar(b.global_position.x < 13.4 and andou_ponte < 0.25, "andar na ponte não arrasta o desenho (%.2f)" % andou_ponte)
 	ponte_b.queue_free()
 
-	# tachinha prende o traço
-	main.criar_traco(PackedVector3Array([Vector3(54.5, 2.3, 0), Vector3(55.5, 2.3, 0), Vector3(57.5, 2.3, 0)]))
-	await espera(1.5)
-	var juntas: Array = main.find_children("*", "HingeJoint3D", false, false)
-	checar(juntas.size() == 1, "traço na tachinha ganha junta")
-	var preso = get_tree().get_nodes_in_group("traco")[-1]
-	checar(preso.global_position.y > 1.0, "traço preso não cai no buraco")
-
 	# beirada: perto da parede (x=24, topo 2.4)
 	b.global_position = Vector3(23.6, 1.3, 0)
 	b.velocity = Vector3(2, 0, 0)

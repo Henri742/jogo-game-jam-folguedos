@@ -17,10 +17,12 @@ static func alvos(acao: String, tipo: int) -> Array:
 		return {
 			"andar": ["A", "D"], "pular": ["Espaço"], "atacar": ["MOUSE_E"], "cima": ["W"],
 			"desenhar": ["MOUSE_D"], "rascunho": ["Q"], "sugar": ["E"], "pausa": ["Esc"], "empurrar": ["Shift"],
+			"confirmar": ["Enter"], "voltar": ["Esc"], "baixo": ["S"], "cima_baixo": ["W", "S"], "esq_dir": ["A", "D"],
 		}.get(acao, [])
 	return {
 		"andar": ["LS"], "pular": ["A"], "atacar": ["X"], "cima": ["LS"],
 		"desenhar": ["RT", "RS"], "rascunho": ["LT"], "sugar": ["LB"], "pausa": ["START"], "empurrar": ["B"],
+		"confirmar": ["A"], "voltar": ["B"], "baixo": ["LS"], "cima_baixo": ["LS"], "esq_dir": ["LS"],
 	}.get(acao, [])
 
 
@@ -157,6 +159,34 @@ static func _mouse(ci: CanvasItem, c: Vector2, r: float, a: float, direito: bool
 	ci.draw_line(c + Vector2(0, -r * 1.25), c + Vector2(0, -r * 0.1), escuro, 2.0)
 	ci.draw_line(c + Vector2(-r * 0.85, -r * 0.1), c + Vector2(r * 0.85, -r * 0.1), escuro, 2.0)
 	caixa(ci, Rect2(c + Vector2(-r * 0.12, -r * 0.95), Vector2(r * 0.24, r * 0.45)), Color(0.4, 0.4, 0.45, a), escuro, r * 0.1, 1.0)
+
+
+## Rodapé de menu: [[ação, "o que faz"], ...] numa linha centrada em y, com o desenho do botão de verdade
+## (tecla ou botão do controle que está sendo usado) no lugar de setas e letras digitadas.
+static func rodape(ci: CanvasItem, f: Font, pares: Array, y: float, tipo: int, cor: Color, tam := 18) -> void:
+	var r := tam * 0.8
+	var largs := []
+	var total := 0.0
+	for p in pares:
+		var w := 0.0
+		for id in alvos(p[0], tipo):
+			w += largura(f, id, r, tipo) + 4.0
+		w += 8.0 + f.get_string_size(p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+		largs.append(w)
+		total += w + 34.0
+	var x := 640.0 - (total - 34.0) / 2.0
+	for i in pares.size():
+		var p: Array = pares[i]
+		var cx := x
+		for id in alvos(p[0], tipo):
+			var w := largura(f, id, r, tipo)
+			var dir := Vector2.ZERO
+			if id == "LS":  # o analógico mostra pra onde empurrar
+				dir = {"cima_baixo": Vector2(0, -1), "baixo": Vector2(0, 1), "esq_dir": Vector2(1, 0)}.get(p[0], Vector2.ZERO)
+			botao(ci, f, id, Vector2(cx + w / 2.0, y - tam * 0.35), r, tipo, 1.0, 0.0, dir)
+			cx += w + 4.0
+		ci.draw_string(f, Vector2(cx + 4.0, y), p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
+		x += largs[i] + 34.0
 
 
 ## Os botões da ação lado a lado, pulsando, com uma seta apontando cada um.

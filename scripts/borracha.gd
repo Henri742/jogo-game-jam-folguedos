@@ -325,7 +325,7 @@ func _desgrudar() -> void:
 			_atravessando.erase(t)
 
 
-## Pisando num desenho, o peso dela empurra ele pra baixo (gangorra na tachinha).
+## Pisando num desenho, o peso dela empurra ele pra baixo (balança o desenho solto).
 func _pesar() -> void:
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)

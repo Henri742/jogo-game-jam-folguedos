@@ -55,16 +55,23 @@ var _vitrine := TextureRect.new()
 
 func _ready() -> void:
 	layer = 50
+	process_mode = Node.PROCESS_MODE_ALWAYS  # a loja pausa o mundo lá fora e continua viva
 	_tela.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_tela.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tela.draw.connect(_desenhar)
 	_tela.visible = false
 	add_child(_tela)
 	for c in CORDEIS:
-		var tex: Texture2D = load("res://arte/2d/%s.svg" % c[3])
+		var tex: Texture2D = load("res://arte/capas/%s.jpg" % c[3])  # capas de xilogravura (imagens do grupo)
 		_capas.append(tex)
 		var guarda := TextureRect.new()  # Godot 4.7: textura só usada em draw_* sai branca; um nó com ela resolve
 		guarda.texture = tex
+		guarda.modulate.a = 0.0
+		guarda.size = Vector2(1, 1)
+		_tela.add_child(guarda)
+	for n in ["chapeu_aba", "chapeu_a", "chapeu_b", "chapeu_linhas", "carretel"]:  # o mesmo desenho do jogo
+		var guarda := TextureRect.new()
+		guarda.texture = load("res://arte/2d/%s.svg" % n)
 		guarda.modulate.a = 0.0
 		guarda.size = Vector2(1, 1)
 		_tela.add_child(guarda)
@@ -100,12 +107,14 @@ func abrir() -> void:
 	main.borracha.controlavel = false
 	main.borracha.velocity = Vector3.ZERO
 	main.hud.visible = false
+	get_tree().paused = true  # lá fora para tudo: bicho nenhum morde o Chapéu enquanto ele compra
 	Musica.sfx("checkpoint", 0.0)
 
 
 func fechar() -> void:
 	aberta = false
 	_tela.visible = false
+	get_tree().paused = false
 	main.borracha.controlavel = true
 	main.hud.visible = true
 	Hud.despausou_em = Engine.get_process_frames()
@@ -243,18 +252,17 @@ func _desenhar() -> void:
 	Cordel.titulo(t, Tema.TEXTOS.casa_nome, Vector2(640, 106), 42, Cordel.ENCARNADO)
 	for b in BANCAS.size():
 		_prateleira(t, b)
-	var dica: String
+	var dica: Array
 	if na_banca:
 		t.draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, 0.5))
 		_painel(t)
-		dica = "%s escolher    %s %s    %s voltar pro salão" % [Cordel.botao("esq_dir"), Cordel.botao("confirmar"),
-			["comprar / vestir", "comprar / ler", "comprar"][banca], Cordel.botao("voltar")]
+		dica = [["esq_dir", "escolher"], ["confirmar", ["comprar / vestir", "comprar / ler", "comprar"][banca]], ["voltar", "voltar pro salão"]]
 	else:
-		dica = "%s escolher a prateleira    %s chegar perto    %s sair" % [Cordel.botao("esq_dir"), Cordel.botao("confirmar"), Cordel.botao("voltar")]
+		dica = [["esq_dir", "escolher a prateleira"], ["confirmar", "chegar perto"], ["voltar", "sair"]]
 	t.draw_rect(Rect2(0, 600, 1280, 120), Color(0, 0, 0, 0.35))
 	t.draw_string(fonte, Vector2(0, 638), "“" + _fala + "”", HORIZONTAL_ALIGNMENT_CENTER, 1280, int(24 * Acess.escala()), Color(1, 0.88, 0.55))
 	_moedas(t, Vector2(40, 672))
-	t.draw_string(fonte, Vector2(0, 706), dica, HORIZONTAL_ALIGNMENT_CENTER, 1280, int(20 * Acess.escala()), Color(1, 0.97, 0.88))
+	Icones.rodape(t, fonte, dica, 704, Controles.tipo, Color(1, 0.97, 0.88), int(20 * Acess.escala()))
 
 
 ## Prateleira b no salão: cabideiro de chapéus, cordão de cordéis ou estante de carretéis.
@@ -314,20 +322,16 @@ func _painel(t: Control) -> void:
 
 
 func _chapeuzinho(t: Control, c: Vector2, e: float, cores_roupa: Array) -> void:
+	# o chapéu de verdade (mesmos desenhos do Chapéu no jogo), pintado com as cores da roupa
 	var cores: Array = cores_roupa if cores_roupa != [] else [Personagens.COR_COPA, Personagens.COR_FAIXA]
-	var copa := PackedVector2Array([c + Vector2(-60, 40) * e, c + Vector2(-45, -50) * e, c + Vector2(0, -75) * e, c + Vector2(45, -50) * e, c + Vector2(60, 40) * e])
-	t.draw_colored_polygon(copa, cores[0])
-	t.draw_rect(Rect2(c + Vector2(-70, 20) * e, Vector2(140, 34) * e), cores[1])
-	t.draw_polyline(copa + PackedVector2Array([copa[0]]), Cordel.TINTA, 3.0)
-	t.draw_rect(Rect2(c + Vector2(-70, 20) * e, Vector2(140, 34) * e), Cordel.TINTA, false, 3.0)
+	var tam := Vector2(200, 230) * e * 0.75
+	var r := Rect2(c - tam / 2.0, tam)
+	for p in [["chapeu_aba", Color.WHITE], ["chapeu_a", cores[0]], ["chapeu_b", cores[1]], ["chapeu_linhas", Color.WHITE]]:
+		t.draw_texture_rect(load("res://arte/2d/%s.svg" % p[0]), r, false, p[1])
 
 
 func _carretel(t: Control, c: Vector2, e: float) -> void:
-	t.draw_rect(Rect2(c + Vector2(-50, -70) * e, Vector2(100, 16) * e), Color(0.66, 0.45, 0.24))
-	t.draw_rect(Rect2(c + Vector2(-50, 54) * e, Vector2(100, 16) * e), Color(0.66, 0.45, 0.24))
-	for k in 6:
-		t.draw_rect(Rect2(c + Vector2(-38 + k * 12.7, -54) * e, Vector2(12.7, 108) * e), Tema.FITAS[k % Tema.FITAS.size()])
-	t.draw_rect(Rect2(c + Vector2(-50, -70) * e, Vector2(100, 140) * e), Cordel.TINTA, false, 3.0)
+	Hud._icone(t, "carretel", c, 75.0 * e, sin(_t * 2.0 + c.x) * 0.06, 1.0)  # o mesmo carretel do jogo, balançando
 
 
 func _bandeirinhas(t: Control) -> void:
@@ -355,17 +359,14 @@ func _carta_cordel(t: Control, r: Rect2, i: int) -> void:
 
 
 ## Capa de folheto: papel, título em cima, xilogravura no meio, autor embaixo.
-func _capa(t: Control, r: Rect2, i: int, tam: int) -> void:
-	var c: Array = CORDEIS[i]
-	t.draw_rect(r, Color(0.95, 0.9, 0.78))
-	var h_titulo := r.size.y * 0.33
-	t.draw_multiline_string(fonte, r.position + Vector2(6, tam + 4), (c[0] as String).to_upper(), HORIZONTAL_ALIGNMENT_CENTER,
-		r.size.x - 12, tam, 3, Tema.CONTORNO)
-	var img := Rect2(r.position + Vector2(r.size.x * 0.08, h_titulo), Vector2(r.size.x * 0.84, r.size.y * 0.52))
-	t.draw_texture_rect(_capas[i], img, false)
-	t.draw_rect(img, Tema.CONTORNO, false, 2.0)
-	t.draw_string(fonte, Vector2(r.position.x, r.end.y - 6), c[1], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, tam, Tema.CONTORNO)
-	t.draw_rect(r, Tema.CONTORNO, false, 3.0)
+func _capa(t: Control, r: Rect2, i: int, _tam: int) -> void:
+	# a capa já traz título e autor: desenha inteira, sem esticar (3:4), centrada no espaço
+	var tex: Texture2D = _capas[i]
+	var k := minf(r.size.x / tex.get_width(), r.size.y / tex.get_height())
+	var tam := tex.get_size() * k
+	var img := Rect2(r.get_center() - tam / 2.0, tam)
+	t.draw_rect(img.grow(3), Tema.CONTORNO)
+	t.draw_texture_rect(tex, img, false)
 
 
 func _carta_carretel(t: Control, r: Rect2) -> void:
@@ -408,8 +409,7 @@ func _leitor(t: Control) -> void:
 				y += 32.0
 			y += 30.0
 	t.draw_string(fonte, Vector2(290, 655), "%d / %d" % [pagina + 1, paginas], HORIZONTAL_ALIGNMENT_CENTER, 700, 20, Tema.GRAFITE)
-	t.draw_string(fonte, Vector2(0, 705), "%s virar a página    %s fechar o folheto" % [Cordel.botao("esq_dir"), Cordel.botao("voltar")],
-		HORIZONTAL_ALIGNMENT_CENTER, 1280, 20, Color(1, 0.97, 0.88, 0.85))
+	Icones.rodape(t, fonte, [["esq_dir", "virar a página"], ["voltar", "fechar o folheto"]], 704, Controles.tipo, Color(1, 0.97, 0.88), 20)
 
 
 ## Estrofes de cada página do folheto: junta enquanto couber em LINHAS_POR_PAGINA.

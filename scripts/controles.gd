@@ -30,6 +30,11 @@ func _ready() -> void:
 	_acao("sugar", [KEY_E], [MOUSE_BUTTON_MIDDLE], [], [JOY_BUTTON_LEFT_SHOULDER])
 	_acao("empurrar", [KEY_SHIFT], [], [], [JOY_BUTTON_B])
 	_acao("pausa", [KEY_ESCAPE], [], [], [JOY_BUTTON_START])
+	# o Godot 4.7 não liga botão de controle em confirmar/voltar dos menus: A confirma, B volta
+	for par in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = par[1]
+		InputMap.action_add_event(par[0], e)
 	Input.joy_connection_changed.connect(_on_conexao)
 
 

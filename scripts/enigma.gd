@@ -16,6 +16,7 @@ const N := {"zabumba": 3, "candeeiro": 4, "carranca": 3}
 const INICIO_CARRANCA := [1, 3, 2]  # quartos de volta a partir de "olhando pro rio"
 const ALCANCE := 1.4  # distância da porta pra entrar
 
+const BATIDA := 60.0 / 112.0  # um tempo da musica_batuque (112 bpm, tools/gen_audio.gd)
 var tipo := "zabumba"
 var estado: Array = []  # zabumba: quantas batidas certas; candeeiro: aceso?; carranca: quartos de volta
 var ritmo: Array = []
@@ -81,6 +82,7 @@ func _casinha() -> void:
 	placa.position = Vector3(1.4, 1.75, -0.05)
 	add_child(placa)
 	_aviso = Label3D.new()
+	_aviso.add_to_group("aviso_botao")  # o HUD desenha o botão de "cima" na frente do texto
 	_aviso.font_size = 44
 	_aviso.pixel_size = 0.0045
 	_aviso.outline_size = 12
@@ -112,7 +114,7 @@ func _process(delta: float) -> void:
 		return
 	var perto: bool = absf(b.global_position.x - (global_position.x + 1.4)) < ALCANCE and absf(b.global_position.y - global_position.y) < 1.5
 	_aviso.visible = perto and not feito
-	_aviso.text = "%s entrar" % Cordel.botao("cima")
+	_aviso.text = "     entrar"
 	if not perto:
 		_auto = true
 	elif not feito and b.is_on_floor() and (_auto or Input.is_action_just_pressed("cima")):
@@ -126,6 +128,8 @@ func abrir() -> void:
 	_tela.visible = true
 	get_tree().paused = true
 	Musica.sfx("checkpoint", 0.0)
+	# cada sala tem a sua música; no batuque só a marcação, pro ritmo da zabumba cair no tempo dela
+	Musica.tocar_faixa("musica_batuque" if tipo == "zabumba" else "musica_enigma")
 	if tipo == "zabumba":
 		_sortear()  # ritmo novo toda vez que entra
 		estado[0] = 0
@@ -136,6 +140,7 @@ func fechar() -> void:
 	aberta = false
 	_tela.visible = false
 	get_tree().paused = false
+	Musica.sem_faixa()
 	Hud.despausou_em = Engine.get_process_frames()
 
 
@@ -216,11 +221,14 @@ func _pronto() -> void:
 func _mostrar(espera := 0.0) -> void:
 	_mostrando = true
 	await get_tree().create_timer(espera, true).timeout
+	# espera o próximo tempo da marcação e bate uma pancada por tempo, junto com a música
+	var falta := BATIDA - fmod(Musica.tempo_faixa(), BATIDA)
+	await get_tree().create_timer(falta, true).timeout
 	for i in ritmo:
 		if not aberta:
 			break
 		_tocar(i)
-		await get_tree().create_timer(0.6, true).timeout
+		await get_tree().create_timer(BATIDA, true).timeout
 	_mostrando = false
 
 

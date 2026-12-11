@@ -17,6 +17,8 @@ var estado: int = Estado.NADA
 var sync := AudioStreamSynchronized.new()
 var musica := AudioStreamPlayer.new()
 var jingle := AudioStreamPlayer.new()
+var faixa := AudioStreamPlayer.new()  # música avulsa (desafio, batuque, festa do final) por cima de tudo
+var _antes_faixa := -1
 var chefe := AudioStreamPlayer.new()  # trilha tensa da luta com o Boi (toca sozinha, por cima de tudo)
 var _mundo := 0
 const SUFIXOS := ["", "_sertao", "_rio"]  # camadas que mudam por mapa: base, melodia e baixo da luta
@@ -40,6 +42,7 @@ func _ready() -> void:
 	add_child(jingle)
 	chefe.stream = _carregar("musica_chefe", true)
 	add_child(chefe)
+	add_child(faixa)
 	for i in 10:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -53,6 +56,7 @@ func definir_volumes(m: float, e: float) -> void:
 	musica.volume_db = linear_to_db(maxf(m, 0.0001)) - 14.0
 	jingle.volume_db = musica.volume_db + 2.0
 	chefe.volume_db = musica.volume_db
+	faixa.volume_db = musica.volume_db
 	for p in _efeitos:
 		p.volume_db = linear_to_db(maxf(e, 0.0001)) - 10.0
 
@@ -100,6 +104,40 @@ func tocar(novo: int) -> void:
 	var tempo := 0.5 if novo == Estado.LUTA else 1.5
 	for i in alvo.size():
 		_tween.tween_method(_volume.bind(i), volumes[i], float(alvo[i]), tempo)
+
+
+## Troca a trilha do jogo por uma faixa avulsa (audio/<nome>.wav em loop). sem_faixa() devolve a de antes.
+func tocar_faixa(nome: String) -> void:
+	if faixa.playing and faixa.stream == _carregar(nome, true):
+		return
+	if _antes_faixa < 0:
+		_antes_faixa = estado
+	estado = Estado.NADA  # (NADA não tem mistura: só cala as camadas)
+	if _tween:
+		_tween.kill()
+	jingle.stop()
+	for i in volumes.size():
+		_volume(-80.0, i)
+	chefe.stop()
+	faixa.stream = _carregar(nome, true)
+	faixa.play()
+	tocou.emit(nome)
+
+
+func sem_faixa(restaurar := true) -> void:
+	faixa.stop()
+	if not restaurar:
+		_antes_faixa = -1
+	if _antes_faixa >= 0:
+		var volta := _antes_faixa
+		_antes_faixa = -1
+		estado = Estado.NADA
+		tocar(volta)
+
+
+## Segundos dentro do compasso da faixa avulsa (pra cair no tempo dela).
+func tempo_faixa() -> float:
+	return faixa.get_playback_position() if faixa.playing else 0.0
 
 
 ## Mapa novo, música nova: troca base, pífano e baixo da luta (a batida é a mesma em todos).

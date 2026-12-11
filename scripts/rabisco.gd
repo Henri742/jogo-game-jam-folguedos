@@ -23,6 +23,7 @@ const TIPOS := {
 const VIDA_MAX := 3
 
 var main
+const CHANCE_CORACAO := 0.2  # de vez em quando o bicho apagado deixa um coração
 var tipo := "calango"
 var dir := -1.0
 var vivo := true
@@ -208,6 +209,8 @@ func levar_golpe(dano: int, de_lado: float) -> void:
 	velocity = Vector3(de_lado * (0.0 if _dado[1] == 0.0 else 6.0), 0.0 if _dado[1] == 0.0 else 5.0, 0)
 	_farelos(10)
 	if vida <= 0:
+		if randf() < CHANCE_CORACAO and not tipo.ends_with("_rei"):
+			main.soltar_coracao(global_position + Vector3(0, 0.6, 0))
 		apagar()
 		return
 	Musica.sfx("acerto")

@@ -82,8 +82,56 @@ func _init() -> void:
 	_salvar("jingle_morte", _jingle_morte(), 0.6)
 	_salvar("jingle_vitoria", _jingle_vitoria(), 0.6)
 	_sfx()
+	_faixas_extras(dur)
 	print("audio gerado")
 	quit()
+
+
+# toada dos desafios: pífano lento e baixinho, cheio de respiro (pensar sem pressa)
+const MELODIA_ENIGMA := [
+	[74, -1, -1, 76, 79, -1, -1, -1], [77, -1, -1, 76, 74, -1, -1, -1],
+	[72, -1, 74, -1, 76, -1, -1, -1], [74, -1, -1, -1, -1, -1, -1, -1],
+	[79, -1, -1, 81, 83, -1, -1, -1], [81, -1, -1, 79, 77, -1, -1, -1],
+	[76, -1, 74, -1, 72, -1, -1, -1], [74, -1, -1, -1, -1, -1, -1, -1],
+]
+
+
+## Faixas que tocam sozinhas (não são camadas): desafio, batuque (só a marcação, pro ritmo da zabumba
+## cair em cima dela) e a festa do final.
+func _faixas_extras(dur: float) -> void:
+	# desafio: só baixo da sanfona, triângulo bem leve e a toada
+	var enigma := _buf(dur)
+	var pife := _melodia(dur, MELODIA_ENIGMA)
+	for c in COMPASSOS:
+		var t0 := c * BEAT * 4.0
+		_nota(enigma, t0, BEAT * 1.8, midi(RAIZES[c] - 12), 0.3, TRI, 2.0)
+		_nota(enigma, t0 + 2.0 * BEAT, BEAT * 1.8, midi(RAIZES[c] - 5), 0.22, TRI, 2.0)
+		for i in 4:
+			_chimbal(enigma, t0 + i * BEAT + BEAT / 2.0, 0.06, true)
+	for i in enigma.size():
+		enigma[i] += pife[i] * 0.9
+	_salvar("musica_enigma", enigma, 0.5)
+	# batuque: marcação firme em cada tempo (zabumba no 1 e no 3, bacalhau no 2 e no 4, triângulo)
+	var batuque := _buf(dur)
+	for c in COMPASSOS:
+		var t0 := c * BEAT * 4.0
+		for i in 4:
+			var t := t0 + i * BEAT
+			if i % 2 == 0:
+				_bumbo(batuque, t, 0.55)
+			else:
+				_caixa(batuque, t, 0.35)
+			_chimbal(batuque, t + BEAT / 2.0, 0.1, true)
+			_chimbal(batuque, t, 0.05)
+	_salvar("musica_batuque", batuque, 0.45)
+	# festa do final: baião inteiro, sanfona e o pífano do título, com a zabumba de luta (mais animado)
+	var festa := _base(dur)
+	var r1 := _ritmo(dur, false)
+	var r2 := _ritmo(dur, true)
+	var p2 := _melodia(dur, MELODIA_TITULO)
+	for i in festa.size():
+		festa[i] = festa[i] * 0.8 + r1[i] * 0.7 + r2[i] * 0.4 + p2[i] * 1.2
+	_salvar("musica_final", festa, 0.55)
 
 
 # ------------------------------------------------------------ síntese

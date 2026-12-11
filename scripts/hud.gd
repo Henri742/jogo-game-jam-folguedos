@@ -181,6 +181,13 @@ func _desenhar_legendas() -> void:
 
 
 func _desenhar() -> void:
+	var cam := get_viewport().get_camera_3d()
+	for l in get_tree().get_nodes_in_group("aviso_botao"):  # "entrar" das portas: botão desenhado, não letra
+		if l.is_visible_in_tree() and cam != null and not cam.is_position_behind(l.global_position):
+			var p := cam.unproject_position(l.global_position)
+			var w := fonte.get_string_size("entrar", HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+			Icones.botao(tela, fonte, Icones.alvos("cima", Controles.tipo)[0], p + Vector2(-w / 2.0 - 10.0, 0), 18.0,
+				Controles.tipo, 1.0, 0.0, Vector2(0, -1))
 	_desenhar_legendas()
 	var tipo := Controles.tipo
 	# corações

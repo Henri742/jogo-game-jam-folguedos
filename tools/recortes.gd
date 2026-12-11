@@ -42,7 +42,18 @@ func _personagens() -> void:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var img := vp.get_texture().get_image()
-		img.get_region(img.get_used_rect()).save_png(PASTA + p[0] + ".png")  # só a figura, sem sobra
+		img = img.get_region(img.get_used_rect())  # só a figura, sem sobra
+		if p[0] == "chapeu_parado":  # só a copa vermelha: corta onde começa a faixa amarela (a "encarnação")
+			for y in img.get_height():
+				var amarelos := 0
+				for x in range(0, img.get_width(), 3):
+					var c := img.get_pixel(x, y)
+					if c.a > 0.5 and c.r > 0.8 and c.g > 0.6 and c.b < 0.35:
+						amarelos += 1
+				if amarelos * 3 > img.get_width() * 0.5:
+					img = img.get_region(Rect2i(0, 0, img.get_width(), maxi(1, y - 3)))
+					break
+		img.save_png(PASTA + p[0] + ".png")
 		d.raiz.queue_free()
 		await process_frame
 	print("recortes ok")

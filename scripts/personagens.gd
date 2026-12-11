@@ -31,8 +31,7 @@ const COR_FAIXA := Color(0.97, 0.78, 0.12)
 
 
 ## O Chapéu de Guerreiro: copa em forma de fachada de igreja, cheia de espelhinhos, rosto na
-## faixa, cordão trançado com medalha e fitas na aba. Braços e pernas são fitas do próprio chapéu (com guizo
-## no pé), pra ele parecer um chapéu vivo e não alguém de chapéu. Leva nas costas o bastão de estrela do Mestre.
+## faixa, cordão trançado com medalha e fitas na aba. Leva nas costas o bastão de estrela do Mestre.
 ## Devolve {raiz, corpo, bracos[2], pernas[2], arma, rosto, copa, faixa}.
 ## com_vida = false: só o chapéu (sem rosto, braços nem pernas), como na vitrine da loja.
 static func borracha(com_vida := true) -> Dictionary:
@@ -68,11 +67,15 @@ static func apontador(com_vida := true) -> Dictionary:
 	var d := _base(_A_CORPO)
 	d.corpo.add_child(desenho("boi", _U_BOI, Vector2(130, 191), 0.0))
 	var rosto := _rosto(d, Vector2(0.36, 0.34), 0.9, 0.2)
+	for c in rosto.get_children():  # a boca vai pro meio do focinho, embaixo das ventas (não na beirada)
+		if c.name.begins_with("boca_"):
+			c.position += Vector3(0.085, 0.01, 0.01)
+			c.scale = Vector3.ONE * 0.8
 	if com_vida:
 		d.rosto = Rosto.criar(rosto, "", "malvado")
 		for s in [-1.0, 1.0]:  # pezinhos debaixo da saia
 			var p := Node3D.new()
-			p.position = Vector3(0.18 * s, _A_QUADRIL.y, _A_QUADRIL.z * s)
+			p.position = Vector3(0.18 * s, _A_QUADRIL.y, -0.03)  # atrás da saia: só o pé aparece embaixo
 			p.add_child(desenho("boi_perna", _U_BOI, Vector2(22, 4), 0.0))
 			d.raiz.add_child(p)
 			d.pernas.append(p)

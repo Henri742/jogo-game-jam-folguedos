@@ -80,6 +80,8 @@ func _modelo() -> Node3D:
 			raiz.add_child(_desenho("espelhinho", 0.0045))
 		"medalha":  # medalha do quebra-cabeça: troca por carretel na casinha
 			raiz.add_child(_desenho("medalha", 0.006))
+		"coracao":  # cai de bicho apagado de vez em quando: devolve um coração
+			raiz.add_child(_desenho("coracao", 0.0042))
 		"tubo":  # novelo de fita: enche o chapéu
 			raiz.add_child(_desenho("novelo", 0.0042))
 		"mola":  # mola de caderno espiral, desenhada a caneta
