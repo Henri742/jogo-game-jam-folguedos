@@ -28,7 +28,7 @@ static func criar(tipo_: String, p: Vector3) -> Coletavel:
 
 func _ready() -> void:
 	collision_layer = 0
-	collision_mask = 2  # só a Borracha
+	collision_mask = 2  # só a Chapeu
 	var cs := CollisionShape3D.new()
 	var sp := SphereShape3D.new()
 	sp.radius = 0.45
@@ -40,7 +40,7 @@ func _ready() -> void:
 
 
 func _entrou(b: Node3D) -> void:
-	if ativo and b is Borracha:
+	if ativo and b is Chapeu:
 		pego.emit(self)
 
 

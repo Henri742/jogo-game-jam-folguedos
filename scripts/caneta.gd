@@ -77,7 +77,7 @@ void fragment() {
 
 var halo := MeshInstance3D.new()
 var _mouse_antes := Vector2.ZERO
-var _t_ativa := 0.0  # >0: jogador está mexendo a caneta; senão ela segue a borracha
+var _t_ativa := 0.0  # >0: jogador está mexendo a caneta; senão ela segue a chapeu
 var _pos := Vector3.ZERO
 
 
@@ -97,7 +97,7 @@ func _criar_halo() -> void:
 
 ## Fio fininho e meio caído do topo do chapéu até o laço, na cor da próxima fita.
 func _fio() -> void:
-	var b = main.borracha if main else null
+	var b = main.chapeu if main else null
 	if b == null or not is_instance_valid(b) or b.estado == "morto" or not is_visible_in_tree():
 		_im_fio.clear_surfaces()
 		return
@@ -118,10 +118,10 @@ func _process(delta_jogo: float) -> void:
 		_fitinhas(delta)
 	if not automatica:
 		_atualizar_cursor(delta)
-	# companheira: quando ninguém mexe nela, flutua do lado da borracha
+	# companheira: quando ninguém mexe nela, flutua do lado da chapeu
 	var alvo := cursor
-	if not automatica and not desenhando and not rascunhando and not passando and _t_ativa <= 0.0 and main.borracha:
-		var b: Borracha = main.borracha
+	if not automatica and not desenhando and not rascunhando and not passando and _t_ativa <= 0.0 and main.chapeu:
+		var b: Chapeu = main.chapeu
 		alvo = b.global_position + Vector3(-b.dir * 0.75, 1.75 + sin(Time.get_ticks_msec() * 0.003) * 0.12, 0)
 		cursor = alvo
 	if passando:
@@ -304,7 +304,7 @@ func _sem_tinta() -> void:
 		_t_sem = 0.6
 
 
-const MASCARA_BLOQUEIO := 1 | 2 | 4 | 8  # mundo, borracha, desenhos, inimigos
+const MASCARA_BLOQUEIO := 1 | 2 | 4 | 8  # mundo, chapeu, desenhos, inimigos
 
 
 func _ponto_livre(p: Vector3) -> bool:

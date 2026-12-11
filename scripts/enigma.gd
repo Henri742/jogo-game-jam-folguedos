@@ -92,11 +92,11 @@ func _casinha() -> void:
 	add_child(_aviso)
 
 
-func _borracha() -> Node3D:
+func _chapeu() -> Node3D:
 	var main := get_parent()
-	if main == null or not ("borracha" in main) or main.borracha == null:
+	if main == null or not ("chapeu" in main) or main.chapeu == null:
 		return null
-	return main.borracha
+	return main.chapeu
 
 
 func _process(delta: float) -> void:
@@ -109,7 +109,7 @@ func _process(delta: float) -> void:
 			if _valeu <= 0.0:
 				fechar()
 		return
-	var b := _borracha()
+	var b := _chapeu()
 	if b == null or get_tree().paused:
 		return
 	var perto: bool = absf(b.global_position.x - (global_position.x + 1.4)) < ALCANCE and absf(b.global_position.y - global_position.y) < 1.5

@@ -80,7 +80,7 @@ func _physics_process(delta: float) -> void:
 		return
 	t += delta
 	atordoado -= delta
-	var b: Borracha = main.borracha
+	var b: Chapeu = main.chapeu
 	var dx := b.global_position.x - global_position.x
 	if tipo == "morcego":
 		_voar(delta, b, dx)
@@ -126,7 +126,7 @@ func _physics_process(delta: float) -> void:
 
 
 ## Morcego: paira em onda; com o Chapéu perto, dá rasante na direção dele e volta pro alto.
-func _voar(delta: float, b: Borracha, dx: float) -> void:
+func _voar(delta: float, b: Chapeu, dx: float) -> void:
 	var perto: bool = absf(dx) < _dado[3] and b.estado != "morto"
 	var alvo_y := _alto + sin(t * 2.5) * 0.4
 	if atordoado > 0.0:
@@ -188,7 +188,7 @@ func _atropelado() -> void:
 			return
 
 
-func _contato(b: Borracha) -> void:
+func _contato(b: Chapeu) -> void:
 	var caixa: Vector2 = _dado[9]
 	var dx := b.global_position.x - global_position.x
 	var dy := b.global_position.y - global_position.y

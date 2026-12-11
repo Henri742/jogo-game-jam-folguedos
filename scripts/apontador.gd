@@ -44,8 +44,8 @@ func _process(delta: float) -> void:
 	t += delta
 	_fala_t -= delta
 	_tonto -= delta
-	if investindo and main and is_instance_valid(main.borracha):  # na corrida, atropela o Chapéu
-		var b: Borracha = main.borracha
+	if investindo and main and is_instance_valid(main.chapeu):  # na corrida, atropela o Chapéu
+		var b: Chapeu = main.chapeu
 		var d: Vector3 = b.global_position - global_position
 		if absf(d.x) < 1.1 and d.y > -0.6 and d.y < 1.0:
 			b.dano(global_position.x)
@@ -65,8 +65,8 @@ func _process(delta: float) -> void:
 	m.corpo.rotation.z = sin(t * passo * 0.5) * (0.08 if correndo else 0.03)
 	for i in m.pernas.size():
 		m.pernas[i].rotation.z = sin(t * passo + i * PI) * (0.7 if correndo else 0.15)
-	if not correndo and main and is_instance_valid(main.borracha):  # parado, fica de olho no Chapéu
-		var d: Vector3 = main.borracha.global_position - global_position
+	if not correndo and main and is_instance_valid(main.chapeu):  # parado, fica de olho no Chapéu
+		var d: Vector3 = main.chapeu.global_position - global_position
 		if absf(d.x) > 0.3:
 			Personagens.virar(visual, signf(d.x), minf(1.0, 6.0 * delta))
 		m.rosto.olhar = Vector2(0.0, clampf(d.y / 3.0, -1.0, 1.0))

@@ -421,14 +421,8 @@ func _sfx() -> void:
 	for i in 3:
 		_nota(b, i * 0.07, 0.4, midi([88, 91, 96][i]), 0.3, SEN, 6.0)
 	_salvar("sfx_brilho", b, 0.4)
-	# a "língua" dos brinquedos (resmungos com vogais): Borracha aguda e animada, Apontador grave e rouco
-	for i in 3:
-		_salvar("sfx_fala_borracha_%d" % (i + 1), _resmungo(330.0, 0.95, 0.0, 11 + i), 0.45)
-		_salvar("sfx_fala_apontador_%d" % (i + 1), _resmungo(125.0, 0.95, 0.12, 23 + i), 0.5)
 
 
-## Fala inventada: sílabas de uma fonte "serrote" passando por dois formantes (vogais), com a
-## entonação subindo e descendo. rouco: ruído misturado na voz.
 ## Mugido: serra grave que sobe e cai, passando por dois filtros que abrem ("mmm" -> "uuu") e fecham.
 func _mugido(dur: float, f0: float) -> PackedFloat32Array:
 	var b := _buf(dur + 0.1)
@@ -446,39 +440,6 @@ func _mugido(dur: float, f0: float) -> PackedFloat32Array:
 		lp += (s - lp) * a
 		lp2 += (lp - lp2) * a
 		b[k] = lp2 * minf(1.0, t / 0.08) * clampf((dur - t) / 0.25, 0.0, 1.0)
-	return b
-
-
-func _resmungo(f0: float, dur: float, rouco: float, semente: int) -> PackedFloat32Array:
-	var r := RandomNumberGenerator.new()
-	r.seed = semente
-	var vogais := [[800.0, 1200.0], [500.0, 1800.0], [320.0, 2300.0], [520.0, 900.0], [340.0, 800.0]]
-	var b := _buf(dur)
-	var t := 0.03
-	var fase := 0.0
-	while t < dur - 0.12:
-		var sil := r.randf_range(0.07, 0.15)
-		var v: Array = vogais[r.randi() % vogais.size()]
-		var p0 := f0 * r.randf_range(0.85, 1.3)
-		var p1 := p0 * r.randf_range(0.8, 1.15)
-		var y := [[0.0, 0.0], [0.0, 0.0]]
-		var i0 := int(t * SR)
-		for k in int(sil * SR):
-			var u := float(k) / (sil * SR)
-			fase += lerpf(p0, p1, u) / SR
-			var x := 2.0 * (fase - floorf(fase)) - 1.0 + rouco * r.randf_range(-1.0, 1.0)
-			var sai := 0.0
-			for j in 2:  # ressonador de 2 polos em cada formante
-				var w: float = TAU * v[j] / SR
-				var raio := 0.97
-				var novo: float = x * (1.0 - raio) + 2.0 * raio * cos(w) * y[j][0] - raio * raio * y[j][1]
-				y[j][1] = y[j][0]
-				y[j][0] = novo
-				sai += novo * (1.0 if j == 0 else 0.6)
-			var env := sin(PI * u)  # a sílaba abre e fecha (a boca)
-			if i0 + k < b.size():
-				b[i0 + k] += sai * env
-		t += sil + r.randf_range(0.01, 0.06)
 	return b
 
 

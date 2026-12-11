@@ -154,7 +154,7 @@ func _arraial() -> void:
 		mc.modulate = Color(0.55, 0.45, 0.75)
 		add_child(mc)
 		_voando.append(mc)
-	chapeu = Personagens.borracha()
+	chapeu = Personagens.chapeu()
 	_seg["chapeu"] = _personagem(chapeu, -0.8, 1.3, 1.0)
 	boi = Personagens.apontador()
 	_seg["boi"] = _personagem(boi, 1.6, 1.4, -1.0)

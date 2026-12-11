@@ -34,7 +34,7 @@ const COR_FAIXA := Color(0.97, 0.78, 0.12)
 ## faixa, cordão trançado com medalha e fitas na aba. Leva nas costas o bastão de estrela do Mestre.
 ## Devolve {raiz, corpo, bracos[2], pernas[2], arma, rosto, copa, faixa}.
 ## com_vida = false: só o chapéu (sem rosto, braços nem pernas), como na vitrine da loja.
-static func borracha(com_vida := true) -> Dictionary:
+static func chapeu(com_vida := true) -> Dictionary:
 	var d := _base(CORPO_Y)
 	var ancora := Vector2(100, 196)
 	d.copa = desenho("chapeu_a", _U_CHAPEU, ancora, -0.02)

@@ -1,6 +1,6 @@
-class_name Borracha
+class_name Chapeu
 extends CharacterBody3D
-## A heroína: borracha em pé que não apaga nada direito (o azul só mancha).
+## A heroína: chapeu em pé que não apaga nada direito (o azul só mancha).
 ## Por isso luta com a metade do lápis que tem a borrachinha na ponta, que leva nas costas
 ## como uma espada: saca pra bater e guarda de novo depois de SACADO segundos sem bater.
 
@@ -133,7 +133,7 @@ func _particulas() -> void:
 
 
 func _ready() -> void:
-	add_to_group("borracha")
+	add_to_group("chapeu")
 	collision_layer = 2
 	collision_mask = 1 | 4
 	floor_snap_length = 0.15
@@ -161,7 +161,7 @@ func _ready() -> void:
 	cabeca.add_child(tampa)
 	add_child(cabeca)
 	add_child(visual)
-	m = Personagens.borracha()
+	m = Personagens.chapeu()
 	visual.add_child(m.raiz)
 	fala.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	fala.font_size = 64

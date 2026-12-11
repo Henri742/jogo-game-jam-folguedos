@@ -230,7 +230,7 @@ func _desenhar() -> void:
 		else:
 			_forma(Vector2(360, 215), Vector2(420, 0), "balao", Tema.TINTA, c[0], c[1], tipo)
 	if iris < 1.0:  # roda que fecha: anel preto enorme em volta de um buraco no Chapéu
-		var cc: Vector2 = main.camera.unproject_position(main.borracha.global_position + Vector3(0, 0.6, 0))
+		var cc: Vector2 = main.camera.unproject_position(main.chapeu.global_position + Vector3(0, 0.6, 0))
 		var r := 1500.0 * iris
 		tela.draw_arc(cc, r + 1500.0, 0.0, TAU, 96, Color(0.07, 0.05, 0.08), 3000.0, true)
 		if r > 4.0:

@@ -118,7 +118,7 @@ const TETO := 14.0
 const PAREDES := [-24.0, 410.0]
 
 var camera := Camera3D.new()
-var borracha: Borracha
+var chapeu: Chapeu
 var caneta: Caneta
 var hud: Hud
 var vidas := 3
@@ -132,7 +132,7 @@ var _portas: Array[Label3D] = []
 var _dica_estrela_dada := false
 var habilidades := {}
 var mola := 0.0  # segundos de pulo duplo que faltam
-var _carregando := false  # a fita está trazendo a Borracha de volta
+var _carregando := false  # a fita está trazendo a Chapeu de volta
 var coletaveis: Array[Coletavel] = []
 var placas: Array[Node3D] = []  # checkpoints: placa que gira e mostra o Chapéu
 var grade: StaticBody3D
@@ -177,10 +177,10 @@ func _ready() -> void:
 	_montar_fase()
 	_n_fixos = coletaveis.size()
 	_assentar_cenario()
-	borracha = Borracha.new()
-	borracha.main = self
-	add_child(borracha)
-	borracha.global_position = CHECKPOINTS[0]
+	chapeu = Chapeu.new()
+	chapeu.main = self
+	add_child(chapeu)
+	chapeu.global_position = CHECKPOINTS[0]
 	caneta = Caneta.new()
 	caneta.main = self
 	add_child(caneta)
@@ -189,14 +189,14 @@ func _ready() -> void:
 	add_child(hud)
 	if Save.carregar_ao_entrar and get_tree().current_scene == self:
 		_carregar_save()
-	camera.global_position = Vector3(borracha.global_position.x, 3.0, 20.0)
+	camera.global_position = Vector3(chapeu.global_position.x, 3.0, 20.0)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if _args.has("x"):
-		borracha.global_position = Vector3(float(_args.x), float(_args.get("y", "3")), 0)
-		camera.global_position.x = borracha.global_position.x
+		chapeu.global_position = Vector3(float(_args.x), float(_args.get("y", "3")), 0)
+		camera.global_position.x = chapeu.global_position.x
 	_comecar()
 	if _args.has("sacar"):  # print com o lápis na mão
-		borracha._sacar()
+		chapeu._sacar()
 	if _args.has("poderes"):  # print com os cordéis de poder comprados
 		for i in 3:
 			loja.cordeis[i] = true
@@ -461,10 +461,10 @@ func _chao_em(x: float, y: float) -> float:
 
 
 func _guias_seguir(_delta: float) -> void:
-	if guias.is_empty() or not is_instance_valid(borracha):
+	if guias.is_empty() or not is_instance_valid(chapeu):
 		return
 	var tt := Time.get_ticks_msec() / 1000.0
-	var bx := borracha.global_position.x
+	var bx := chapeu.global_position.x
 	var fala := 0 if absf(bx - GUIAS_POS[0].x) < absf(bx - GUIAS_POS[1].x) else 1  # fala a mais perto
 	for i in guias.size():
 		var g: Dictionary = guias[i]
@@ -552,7 +552,7 @@ func _assentar_cenario() -> void:
 ## Sombra do Chapéu jogada na pedra de trás (um pouco pro lado e pra baixo): mostra que a pedra é cenário
 ## atrás dele, não um obstáculo no caminho.
 func _sombra_na_pedra() -> void:
-	if not is_instance_valid(borracha):
+	if not is_instance_valid(chapeu):
 		return
 	if _sombra_pedra == null:
 		_sombra_pedra = MeshInstance3D.new()
@@ -573,7 +573,7 @@ func _sombra_na_pedra() -> void:
 		m.albedo_texture = gt
 		_sombra_pedra.material_override = m
 		add_child(_sombra_pedra)
-	var p := borracha.global_position
+	var p := chapeu.global_position
 	var vis := false
 	for pd in _pedras:
 		var meia := pd.get_aabb().size.x * 0.45
@@ -607,7 +607,7 @@ func _placa(p: Vector3) -> void:
 	# atrás (vira pra câmera depois de girar meia volta: o x local fica espelhado)
 	Toon.aplicar(giro)
 	var foto := Sprite3D.new()  # "foto" chapada: não deforma quando a placa gira
-	foto.texture = _foto_borracha()
+	foto.texture = _foto_chapeu()
 	foto.pixel_size = 0.78 / FOTO_PX
 	foto.rotation.y = PI
 	foto.position = Vector3(-0.24, -0.04, -0.045)
@@ -625,8 +625,8 @@ const FOTO_PX := 512
 var _foto: ViewportTexture
 
 
-## Foto da Borracha de frente fazendo joinha, tirada uma vez num mundo à parte e usada por todas as placas.
-func _foto_borracha() -> ViewportTexture:
+## Foto da Chapeu de frente fazendo joinha, tirada uma vez num mundo à parte e usada por todas as placas.
+func _foto_chapeu() -> ViewportTexture:
 	if _foto:
 		return _foto
 	var vp := SubViewport.new()
@@ -635,7 +635,7 @@ func _foto_borracha() -> ViewportTexture:
 	vp.transparent_bg = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(vp)
-	var m := Personagens.borracha()
+	var m := Personagens.chapeu()
 	m.bracos[1].rotation.z = PI - 0.5  # braço erguido, comemorando
 	vp.add_child(m.raiz)
 	var luz := DirectionalLight3D.new()
@@ -772,7 +772,7 @@ func _process(delta: float) -> void:
 	_guias_seguir(delta)
 	if not em_jogo or fim or loja.aberta or not is_nan(_cena_x):
 		return
-	var b := borracha
+	var b := chapeu
 	var x := b.global_position.x
 	# dicas por área
 	var achou := false
@@ -854,7 +854,7 @@ var _olhar := 0.0
 
 func _camera(delta_jogo: float) -> void:
 	var delta := delta_jogo / maxf(Engine.time_scale, 0.001)
-	var b := borracha
+	var b := chapeu
 	# posição desenhada (interpolada entre os passos da física): seguir a da física dava tranco no andar
 	var pb := b.get_global_transform_interpolated().origin
 	_olhar = lerpf(_olhar, b.dir * 1.5, minf(1.0, 3.0 * delta))  # olhar pra frente vira devagar, sem pulo
@@ -896,13 +896,13 @@ func _camera(delta_jogo: float) -> void:
 
 ## Sertão: cada pisão forte (pouso) faz o chão seco do cânion tremer, como na pisada do coco.
 func pisao() -> void:
-	if Tema.MUNDOS[Tema.mundo(borracha.global_position.x)][1] == "mundo_sertao":
+	if Tema.MUNDOS[Tema.mundo(chapeu.global_position.x)][1] == "mundo_sertao":
 		_tremor = 0.3
 		Musica.sfx("pouso", 0.0)
 
 
 func pode_desenhar() -> bool:
-	return em_jogo and not fim and borracha.estado != "morto" and not get_tree().paused and not loja.aberta
+	return em_jogo and not fim and chapeu.estado != "morto" and not get_tree().paused and not loja.aberta
 
 
 ## Primeira vez que um bicho aparece perto: cartão com o nome dele e o jeito de lidar.
@@ -927,7 +927,7 @@ func _apresentar_bichos(x: float) -> void:
 
 ## Câmera chega na lojinha, a Mestra explica o que tem lá e como entra; depois o jogador entra quando quiser.
 func _chamar_loja() -> void:
-	var b := borracha
+	var b := chapeu
 	b.controlavel = false
 	b.velocity = Vector3.ZERO
 	var c: Vector3 = CASAS[0]
@@ -1017,7 +1017,7 @@ func _apresentar_sub(sc: Array) -> void:
 			rei = r
 	if rei == null:
 		return
-	var b := borracha
+	var b := chapeu
 	if get_tree().current_scene == self:  # nos testes acorda na hora
 		b.controlavel = false
 		b.velocity = Vector3.ZERO
@@ -1086,10 +1086,10 @@ func perder_vida() -> void:
 
 
 func morrer() -> void:
-	if borracha.estado == "morto" or fim:
+	if chapeu.estado == "morto" or fim:
 		return
 	caneta.terminar()
-	borracha.morrer_anim()
+	chapeu.morrer_anim()
 	Musica.tocar(Musica.Estado.MORTE)
 	var tw := create_tween()  # a roda de luz fecha no Chapéu, como fim de cena de cordel
 	tw.tween_interval(0.7)
@@ -1105,7 +1105,7 @@ func morrer() -> void:
 
 
 func voltar_checkpoint() -> void:
-	if not em_jogo or fim or borracha.estado == "morto":
+	if not em_jogo or fim or chapeu.estado == "morto":
 		return
 	Musica.sfx("clique")
 	_reaparecer()
@@ -1120,7 +1120,7 @@ func _reaparecer() -> void:
 	caneta.tinta = caneta.tinta_max
 	vidas = 3
 	mola = 0.0
-	borracha.reviver(CHECKPOINTS[checkpoint_i])
+	chapeu.reviver(CHECKPOINTS[checkpoint_i])
 	Musica.tocar(Musica.Estado.EXPLORAR)
 
 
@@ -1159,7 +1159,7 @@ func _carregar_save() -> void:
 	checkpoint_i = clampi(int(d.checkpoint), 0, CHECKPOINTS.size() - 1)
 	for i in range(1, checkpoint_i + 1):
 		_virar_placa(i)
-	borracha.global_position = CHECKPOINTS[checkpoint_i]
+	chapeu.global_position = CHECKPOINTS[checkpoint_i]
 	estrelas = int(d.estrelas)
 	medalhas = int(d.medalhas)
 	for h in d.habilidades:
@@ -1182,7 +1182,7 @@ func _carregar_save() -> void:
 	for k in d.loja.compradas:
 		loja.compradas[int(k)] = true
 	loja.vestida = int(d.loja.vestida)
-	Personagens.pintar(borracha.m, Loja.ROUPAS[loja.vestida][2])
+	Personagens.pintar(chapeu.m, Loja.ROUPAS[loja.vestida][2])
 	for k in d.loja.cordeis:
 		loja.cordeis[int(k)] = true
 	for k in int(d.loja.carreteis):
@@ -1237,7 +1237,7 @@ func gastar_estrelas(n: int) -> void:
 
 
 func pegar(c: Coletavel) -> void:
-	if not c.ativo or borracha.estado == "morto":
+	if not c.ativo or chapeu.estado == "morto":
 		return
 	c.pegar()
 	match c.tipo:
@@ -1252,37 +1252,37 @@ func pegar(c: Coletavel) -> void:
 			medalhas += 1
 			hud.ganhou_estrela_tinta()
 			Musica.sfx("brilho", 0.0)
-			borracha.m.rosto.expressar("feliz", 1.5)
+			chapeu.m.rosto.expressar("feliz", 1.5)
 			hud.dica_temporaria("dica_medalha", "", 9.0)
 		"mola":
 			mola = MOLA_DURACAO
 			Musica.sfx("checkpoint", 0.0)
-			borracha.falar("!", 1.0)
+			chapeu.falar("!", 1.0)
 			hud.dica_temporaria("dica_ganhou_mola", "pular", 5.0)
 		"coracao":
 			vidas = mini(vidas + 1, 3)
 			Musica.sfx("refil", 0.0)
-			borracha.m.rosto.expressar("feliz", 0.8)
+			chapeu.m.rosto.expressar("feliz", 0.8)
 			hud.dica_temporaria("dica_coracao", "", 3.5)
 		"tubo":
 			caneta.tinta = caneta.tinta_max
 			Musica.sfx("refil", 0.0)
-			borracha.m.rosto.expressar("feliz", 0.8)
+			chapeu.m.rosto.expressar("feliz", 0.8)
 			if not _dica_tubo_dada:
 				_dica_tubo_dada = true
 				hud.dica_temporaria("dica_tubo", "", 3.0)
 		_:
 			habilidades[c.tipo] = true
 			Musica.sfx("checkpoint", 0.0)
-			borracha.falar("!", 1.0)
+			chapeu.falar("!", 1.0)
 			hud.dica_temporaria("dica_ganhou_" + c.tipo, "rascunho", 5.0)
 
 
-## Subiu por cima do mapa: a fita vem, pega a Borracha pela ponta e leva até o chão
+## Subiu por cima do mapa: a fita vem, pega a Chapeu pela ponta e leva até o chão
 ## (ou até o checkpoint, se embaixo for buraco). Ninguém morre por isso.
 func _pic_pega() -> void:
 	_carregando = true
-	var b := borracha
+	var b := chapeu
 	caneta.terminar()
 	caneta.automatica = true
 	b.controlavel = false
@@ -1299,12 +1299,12 @@ func _pic_pega() -> void:
 	tw.tween_callback(_soltar.bind(b))
 
 
-func _carregar(p: Vector3, b: Borracha) -> void:
+func _carregar(p: Vector3, b: Chapeu) -> void:
 	b.global_position = p
 	caneta.cursor = p + Vector3(0, 1.1, 0)
 
 
-func _soltar(b: Borracha) -> void:
+func _soltar(b: Chapeu) -> void:
 	b.set_physics_process(true)
 	b.controlavel = true
 	caneta.automatica = false
@@ -1348,7 +1348,7 @@ func _comecar_batalha() -> void:
 	_chefe.vencido.connect(_boi_vencido)
 	_chefe.global_position = Vector3(ARENA[1] - 1.6, 2.45, 0.3)
 	# cena: a câmera chega bem perto do Boi e ele fala antes da briga (qualquer tecla pula a fala)
-	var b := borracha
+	var b := chapeu
 	b.controlavel = false
 	b.velocity = Vector3.ZERO
 	hud.definir_dica("", "")
@@ -1400,7 +1400,7 @@ func _anunciar_mundo(i: int) -> void:
 ## Mudou de mundo: a tela escurece com o nome do lugar novo, fecha a porteira de trás (não volta mais),
 ## o checkpoint passa pra frente e a tela abre já no mundo novo.
 func _travessia(i: int) -> void:
-	var b := borracha
+	var b := chapeu
 	b.controlavel = false
 	b.velocity.x = 0.0
 	hud.viagem = Tema.TEXTOS["viagem_%d" % i]
@@ -1458,8 +1458,8 @@ func _mandacaru_gigante(px: float) -> void:
 func _terminar(boi: Apontador = null) -> void:
 	fim = true
 	caneta.terminar()
-	borracha.controlavel = false
-	borracha.mover_auto = 0.0
+	chapeu.controlavel = false
+	chapeu.mover_auto = 0.0
 	hud.definir_dica("", "")
 	Musica.tocar(Musica.Estado.VITORIA)
 	# o Boi bravo volta manso e vira amigo: pede desculpa e brincam juntos no fim da fase
@@ -1467,7 +1467,7 @@ func _terminar(boi: Apontador = null) -> void:
 		boi = Apontador.new()
 		boi.main = self
 		add_child(boi)
-		boi.global_position = borracha.global_position + Vector3(2.2, 0.0, 0)
+		boi.global_position = chapeu.global_position + Vector3(2.2, 0.0, 0)
 	boi.m.rosto.padrao = "feliz"
 	boi.m.rosto.expressar("feliz")
 	boi.falar(Tema.TEXTOS.boi_amigo, 3.5)
@@ -1487,8 +1487,8 @@ func _terminar(boi: Apontador = null) -> void:
 ## O jogo começa direto (a abertura é o vídeo, antes de main.tscn).
 func _comecar() -> void:
 	Acess.carregar()
-	borracha.dir = 1
-	borracha.controlavel = true
+	chapeu.dir = 1
+	chapeu.controlavel = true
 	em_jogo = true
 	_salvar()
 	Musica.tocar(Musica.Estado.EXPLORAR)
@@ -1504,7 +1504,7 @@ func _fua_do_boi() -> void:
 		for f in _festa:
 			_derrubar(f, 0.01)
 		return
-	borracha.controlavel = false
+	chapeu.controlavel = false
 	_cena_x = -14.0
 	camera.global_position.x = _cena_x
 	hud.dica_temporaria("festa_1", "", 3.2)
@@ -1514,7 +1514,7 @@ func _fua_do_boi() -> void:
 	add_child(boi)
 	boi.correr(Vector3(-25.0, 0.05, 0.3), Vector3(20.0, 0.05, 0.3), 5.5)
 	Musica.sfx("mugido", 0.0)
-	borracha.m.rosto.expressar("susto", 6.0)
+	chapeu.m.rosto.expressar("susto", 6.0)
 	while is_instance_valid(boi):
 		_cena_x = clampf(boi.global_position.x, -14.0, 6.0)
 		for f in _festa:
@@ -1526,7 +1526,7 @@ func _fua_do_boi() -> void:
 	Engine.time_scale = 1.0
 	_cena_x = NAN
 	await _demo_fita()
-	borracha.controlavel = true
+	chapeu.controlavel = true
 	hud.dica_temporaria("inicio_fua", "", 5.5)
 	await get_tree().create_timer(5.7).timeout
 	pass  # as medalhas só são explicadas perto do primeiro desafio (ZONAS_DICA)
@@ -1535,7 +1535,7 @@ func _fua_do_boi() -> void:
 ## Depois do fuá: a Pastorinha conta que as fitas do chapéu viram chão, e a fita se desenha sozinha
 ## (um arco na frente do Chapéu); depois volta pro chapéu.
 func _demo_fita() -> void:
-	var b := borracha
+	var b := chapeu
 	b.controlavel = false
 	b.velocity = Vector3.ZERO
 	var o := b.global_position
@@ -1624,7 +1624,7 @@ func _capturar(caminho: String, espera: float) -> void:
 		caneta.tinta = float(_args.tinta)
 	if _args.has("cabeca") or _args.has("empurrar"):
 		await get_tree().create_timer(0.6).timeout
-		var p := borracha.global_position
+		var p := chapeu.global_position
 		if _args.has("cabeca"):
 			criar_traco(PackedVector3Array([p + Vector3(-0.5, 1.6, 0), p + Vector3(0.5, 1.6, 0)]))
 			if _args.has("sugar"):  # print das bolhas de tinta voltando pra fita
@@ -1659,10 +1659,10 @@ func _capturar(caminho: String, espera: float) -> void:
 		Musica.sfx("brilho")
 		Musica.sfx("mugido")
 	if _args.has("andar"):  # anda sozinho pra frente (e volta, com --andar=voltar): testa a travessia
-		borracha.mover_auto = 1.0
+		chapeu.mover_auto = 1.0
 		if _args.andar == "voltar":
 			await get_tree().create_timer(4.5).timeout
-			borracha.mover_auto = -1.0
+			chapeu.mover_auto = -1.0
 	if _args.has("dalton"):  # prévia do filtro de daltonismo
 		Acess.daltonismo = int(_args.dalton)
 	if _args.has("morte"):
@@ -1670,7 +1670,7 @@ func _capturar(caminho: String, espera: float) -> void:
 		morrer()
 	if _args.has("fitas"):  # fita listrada em curva + fitinhas do Q saindo do laço
 		await get_tree().create_timer(0.6).timeout
-		var p := borracha.global_position
+		var p := chapeu.global_position
 		var pts := PackedVector3Array()
 		for i in 12:
 			pts.append(p + Vector3(0.8 + i * 0.25, 1.2 + sin(i * 0.6) * 0.5, 0))

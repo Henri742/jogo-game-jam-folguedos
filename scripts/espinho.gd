@@ -17,7 +17,7 @@ func _physics_process(delta: float) -> void:
 	velocidade.y -= 4.0 * delta
 	global_position += velocidade * delta
 	rotation.z = atan2(velocidade.y, velocidade.x) + PI  # a ponta (lado esquerdo do desenho) vai na frente
-	var b: Borracha = main.borracha
+	var b: Chapeu = main.chapeu
 	var d := b.global_position + Vector3(0, 0.5, 0) - global_position
 	if absf(d.x) < 0.3 and absf(d.y) < 0.5 and b.estado != "morto":
 		b.dano(global_position.x)

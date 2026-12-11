@@ -79,7 +79,7 @@ func _ready() -> void:
 		add_child(s)
 		if c[0] == "bandeirolas":
 			Personagens.postes_bandeirola(self, s, c[1], 0.1)
-	chapeu = Personagens.borracha()
+	chapeu = Personagens.chapeu()
 	chapeu.raiz.scale = Vector3.ONE * 1.7
 	chapeu.raiz.position = Vector3(-3.5, 0.1, 0)
 	add_child(chapeu.raiz)

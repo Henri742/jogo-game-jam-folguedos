@@ -86,7 +86,7 @@ func _ready() -> void:
 	cam.size = 1.0
 	cam.position = Vector3(0, 0.45, 5)
 	_espelho.add_child(cam)
-	_manequim = Personagens.borracha()
+	_manequim = Personagens.chapeu()
 	_manequim.rosto.padrao = "feliz"
 	_manequim.rosto.expressar("feliz")
 	_espelho.add_child(_manequim.raiz)
@@ -111,8 +111,8 @@ func abrir() -> void:
 		for k in 5:
 			_tut.append(Tema.TEXTOS["loja_tut_%d" % (k + 1)])
 		_fala = _tut[0]
-	main.borracha.controlavel = false
-	main.borracha.velocity = Vector3.ZERO
+	main.chapeu.controlavel = false
+	main.chapeu.velocity = Vector3.ZERO
 	main.hud.visible = false
 	get_tree().paused = true  # lá fora para tudo: bicho nenhum morde o Chapéu enquanto ele compra
 	Musica.sfx("checkpoint", 0.0)
@@ -122,7 +122,7 @@ func fechar() -> void:
 	aberta = false
 	_tela.visible = false
 	get_tree().paused = false
-	main.borracha.controlavel = true
+	main.chapeu.controlavel = true
 	main.hud.visible = true
 	Hud.despausou_em = Engine.get_process_frames()
 	Musica.sfx("clique", 0.0)
@@ -202,8 +202,8 @@ func comprar(i: int) -> bool:
 		compradas[i] = true
 		_fala = Tema.TEXTOS.loja_obrigado
 	vestida = i
-	Personagens.pintar(main.borracha.m, ROUPAS[i][2])
-	main.borracha.m.rosto.expressar("feliz", 1.0)
+	Personagens.pintar(main.chapeu.m, ROUPAS[i][2])
+	main.chapeu.m.rosto.expressar("feliz", 1.0)
 	Musica.sfx("checkpoint", 0.0)
 	return true
 

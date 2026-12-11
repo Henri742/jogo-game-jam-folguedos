@@ -25,8 +25,8 @@ func _ready() -> void:
 	var main = load("res://main.tscn").instantiate()
 	add_child(main)
 	await espera(1.0)
-	var b: Borracha = main.borracha
-	checar(b.is_on_floor(), "borracha cai e fica no chão")
+	var b: Chapeu = main.chapeu
+	checar(b.is_on_floor(), "chapeu cai e fica no chão")
 	checar(main.em_jogo and b.controlavel, "o jogo começa direto (a abertura é só o vídeo)")
 	checar(main.coletaveis.size() == main.ESTRELAS.size() + main.TUBOS.size() + main.HABILIDADES.size() + main.MOLAS.size(), "coletáveis na fase")
 	checar(is_equal_approx(Caneta.TINTA_MAX + Loja.CARRETEIS * main.TINTA_POR_CARRETEL, Caneta.TINTA_TETO), "todos os carretéis enchem a carga inteira da fita")
@@ -56,7 +56,7 @@ func _ready() -> void:
 	var xb := b.global_position.x
 	main.criar_traco(PackedVector3Array([Vector3(xb - 0.8, 1.6, 0), Vector3(xb + 0.8, 1.6, 0)]))
 	await espera(1.5)
-	checar(b.global_position.y > -0.05 and b.is_on_floor(), "desenho em cima da Borracha não afunda ela no chão")
+	checar(b.global_position.y > -0.05 and b.is_on_floor(), "desenho em cima da Chapeu não afunda ela no chão")
 	var sobre: Traco = get_tree().get_nodes_in_group("traco")[-1]
 	checar(sobre.global_position.y > b.global_position.y + 0.9 and sobre.global_position.y < b.global_position.y + 1.15, "desenho fica na cabeça dela (%.2f)" % sobre.global_position.y)
 	sobre.remove_from_group("traco")
@@ -213,7 +213,7 @@ func _ready() -> void:
 	ponta = b.m.arma.to_global(Vector3(0, 0.84, 0))
 	cabo = b.m.arma.global_position
 	checar(minf(ponta.y, cabo.y) > pe_y + 0.05, "lápis na mão acima do chão (%.2f)" % (minf(ponta.y, cabo.y) - pe_y))
-	await espera(Borracha.SACADO + Borracha.GUARDAR)
+	await espera(Chapeu.SACADO + Chapeu.GUARDAR)
 	checar(not b.em_mao(), "sem bater um tempo, guarda o lápis nas costas")
 
 	# estrelinha: encostar pega e conta (é dinheiro, não muda a tinta)
@@ -306,7 +306,7 @@ func _ready() -> void:
 	# subir por cima do mapa: a PIC pega e põe no chão (não morre)
 	b.global_position = Vector3(5, 16, 0)
 	await espera(0.1)
-	checar(not b.controlavel and main._carregando, "subiu demais: a PIC pega a Borracha")
+	checar(not b.controlavel and main._carregando, "subiu demais: a PIC pega a Chapeu")
 	await espera(2.0)
 	checar(b.controlavel and b.global_position.y < 1.0 and absf(b.global_position.x - 5.0) < 0.5,
 		"a PIC põe ela no chão (%.1f, %.1f)" % [b.global_position.x, b.global_position.y])
@@ -382,7 +382,7 @@ func espera(s: float) -> void:
 	await get_tree().create_timer(s).timeout
 
 
-## Para onde (x no mundo) o rosto da Borracha aponta.
-func m_frente(b: Borracha) -> float:
+## Para onde (x no mundo) o rosto da Chapeu aponta.
+func m_frente(b: Chapeu) -> float:
 	var r: Node3D = b.m.corpo.find_child("rosto", true, false)
 	return r.global_basis.x.x

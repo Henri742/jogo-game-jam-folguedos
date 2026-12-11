@@ -2,7 +2,7 @@ class_name Rosto
 extends Node
 ## Rosto dos personagens do Blender: expressões (sobrancelhas, abertura dos olhos e boca),
 ## piscar sozinho e olhar pra um lado. As peças são filhas do corpo e vêm com prefixo
-## ("b_" na Borracha, "a_" no Apontador): olho_E/D > pupila_E/D, sobrancelha_E/D, boca_*, olhoX_E/D.
+## ("b_" na Chapeu, "a_" no Apontador): olho_E/D > pupila_E/D, sobrancelha_E/D, boca_*, olhoX_E/D.
 
 ## sobrancelha: ângulo (positivo = cara de brava) e altura; abertura do olho; bocas em ordem de preferência
 const EXPRESSOES := {

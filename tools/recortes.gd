@@ -30,9 +30,9 @@ func _personagens() -> void:
 			["boi_feliz", "feliz", 1.6], ["boi_susto", "susto", 1.6]]:
 		var d: Dictionary
 		if p[0] == "chapeu_parado":  # só o chapéu, sem vida: o que fica na cabeça do Boi
-			d = Personagens.borracha(false)
+			d = Personagens.chapeu(false)
 		else:
-			d = Personagens.borracha() if p[0].begins_with("chapeu") else Personagens.apontador()
+			d = Personagens.chapeu() if p[0].begins_with("chapeu") else Personagens.apontador()
 		cam.size = p[2]
 		cam.position.y = p[2] * 0.5 - 0.1
 		vp.add_child(d.raiz)

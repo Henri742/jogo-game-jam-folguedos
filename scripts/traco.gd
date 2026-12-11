@@ -27,9 +27,9 @@ func distancia(p: Vector3) -> float:
 func montar(pontos: PackedVector3Array) -> void:
 	add_to_group("traco")
 	collision_layer = 4
-	# não inclui a Borracha (2): no Jolt ela é cinemática (massa infinita) e arremessaria o desenho
-	# só de encostar; quem empurra desenho é Borracha._empurrar, com força controlada.
-	collision_mask = 1 | 4 | 8 | 16  # 16 = tampa em cima da cabeça dela (Borracha.cabeca): o desenho fica ali
+	# não inclui a Chapeu (2): no Jolt ela é cinemática (massa infinita) e arremessaria o desenho
+	# só de encostar; quem empurra desenho é Chapeu._empurrar, com força controlada.
+	collision_mask = 1 | 4 | 8 | 16  # 16 = tampa em cima da cabeça dela (Chapeu.cabeca): o desenho fica ali
 	axis_lock_linear_z = true
 	axis_lock_angular_x = true
 	axis_lock_angular_y = true
