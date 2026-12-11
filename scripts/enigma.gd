@@ -272,9 +272,8 @@ func _desenhar() -> void:
 		ci.draw_colored_polygon(PackedVector2Array([Vector2(cx - 26, cy - 30), Vector2(cx + 26, cy - 30), Vector2(cx, cy)]), Cordel.ENCARNADO)
 		ci.draw_polyline(PackedVector2Array([Vector2(cx - 26, cy - 30), Vector2(cx + 26, cy - 30), Vector2(cx, cy), Vector2(cx - 26, cy - 30)]), Cordel.TINTA, 3.0)
 	ci.draw_set_transform(Vector2.ZERO)
-	var dica := "%s escolher    %s bater    %s sair" % [Cordel.botao("esq_dir"), Cordel.botao("confirmar"), Cordel.botao("voltar")]
-	ci.draw_rect(Rect2(0, 672, 1280, 48), Color(0, 0, 0, 0.6))
-	ci.draw_string(f, Vector2(0, 705), dica, HORIZONTAL_ALIGNMENT_CENTER, 1280, int(24 * esc), Cordel.CLARO)
+	ci.draw_rect(Rect2(0, 690, 1280, 30), Cordel.PAPEL)  # faixa de papel com as teclas desenhadas, igual aos menus
+	Icones.rodape(ci, f, [["esq_dir", "escolher"], ["confirmar", "bater"], ["voltar", "sair"]], 705, Controles.tipo, Cordel.TINTA, int(18 * esc))
 	if _errou > 0.0:
 		ci.draw_rect(Rect2(0, 0, 1280, 720), Color(0.6, 0.0, 0.0, 0.25 * _errou))
 		Cordel.titulo(ci, "ERROU!", Vector2(640, 420), 150, Color(1, 0.3, 0.25), Cordel.TINTA)
