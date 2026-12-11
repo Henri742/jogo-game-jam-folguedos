@@ -321,8 +321,6 @@ func _montar_fase() -> void:
 		_coletavel("tubo", p)
 	for h in HABILIDADES:
 		_coletavel(h[0], h[1])
-	for p in MOLAS:
-		_coletavel("mola", p)
 	for i in range(1, Tema.MUNDOS.size()):
 		_estandarte(i)
 
@@ -340,7 +338,7 @@ func _estandarte(i: int) -> void:
 	l.outline_modulate = Cordel.PAPEL
 	l.position = Vector3(x + 6.5, 5.4, -0.5)  # longe da barreira, inteiro na tela
 	add_child(l)
-	var largura := l.text.length() * 0.62 + 1.2  # tabuleta de papel atrás do nome, com moldura de tinta
+	var largura := l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x * l.pixel_size + 1.0  # tabuleta medida pelo texto de papel atrás do nome, com moldura de tinta
 	for k in 2:
 		var q := MeshInstance3D.new()
 		var qm := QuadMesh.new()

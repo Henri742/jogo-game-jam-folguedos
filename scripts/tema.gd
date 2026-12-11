@@ -119,7 +119,7 @@ const TEXTOS := {
 	"fim_sub": "O Boi voltou pro terreiro e o folguedo foi até o sol raiar :)",
 	"morte_titulo": "SE LASCOU!",
 	"morte": "Ai, caiu o chapéu... bora de novo!",
-	"boi_amigo": "Muuu... desculpa o fuá! Eu só queria brincar. Bora pra festa?",
+	"boi_amigo": "Muuu... desculpa o fuá! Foi o susto que me fez correr. Bora pra festa?",
 	"mundo_lagoa": "LAGOA MUNDAÚ",
 	"mundo_sertao": "CÂNION DO SÃO FRANCISCO",
 	"festa_1": "Dia de festa no arraial da Lagoa! Tem pastoril, guerreiro, fogueira e bandeirola... ô, beleza!",
