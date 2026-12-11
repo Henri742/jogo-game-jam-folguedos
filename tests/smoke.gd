@@ -28,7 +28,7 @@ func _ready() -> void:
 	var b: Chapeu = main.chapeu
 	checar(b.is_on_floor(), "chapeu cai e fica no chão")
 	checar(main.em_jogo and b.controlavel, "o jogo começa direto (a abertura é só o vídeo)")
-	checar(main.coletaveis.size() == main.ESTRELAS.size() + main.TUBOS.size() + main.HABILIDADES.size() + main.MOLAS.size(), "coletáveis na fase")
+	checar(main.coletaveis.size() == main.ESTRELAS.size() + main.TUBOS.size() + main.HABILIDADES.size(), "coletáveis na fase")
 	checar(is_equal_approx(Caneta.TINTA_MAX + Loja.CARRETEIS * main.TINTA_POR_CARRETEL, Caneta.TINTA_TETO), "todos os carretéis enchem a carga inteira da fita")
 	checar(main.SEGREDOS.size() + main.SUBCHEFES.size() == Loja.CARRETEIS, "uma medalha (segredo ou subchefe) por carretel")
 
@@ -298,10 +298,7 @@ func _ready() -> void:
 	main.mola = 0.05
 	await espera(1.2)
 	checar(main.mola <= 0.0, "a mola acaba")
-	var mola_c: Coletavel = main.coletaveis.filter(func(k): return k.tipo == "mola")[0]
-	main.pegar(mola_c)
-	checar(main.mola > 0.0 and not mola_c.ativo, "pegar a mola de novo dá mais pulo duplo")
-	mola_c.voltar()
+	checar(main.coletaveis.filter(func(k): return k.tipo == "mola").is_empty(), "sem mola de pulo duplo pela fase")
 
 	# subir por cima do mapa: a PIC pega e põe no chão (não morre)
 	b.global_position = Vector3(5, 16, 0)
