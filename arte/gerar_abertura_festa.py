@@ -1,6 +1,8 @@
-# Abertura 3D do Fuá do Boi: arraial de São João à noite, em diorama de papel recortado.
-# O Boi dança no terreiro, um foguete estoura, ele se espanta e foge derrubando a barraca;
-# a Pastorinha manda o Chapéu atrás dele.
+# Abertura 3D do Fuá do Boi: arraial de São João DE DIA, em diorama de papel recortado.
+# Roteiro (devagar, um acontecimento por vez): o Boi dança com o chapéu de Guerreiro na cabeça; uma faísca da
+# fogueira acende um foguete sem querer; a câmera segue o foguete subindo e estourando; corta pro Boi, que se
+# espanta, e o chapéu cai da cabeça dele; o Boi foge derrubando a barraca; o chapéu, no chão, ganha vida;
+# a Mestra se espanta e fala com ele; o Chapéu corre atrás do Boi (o Boi já sumiu: os dois não aparecem juntos).
 # Recortes (PNG): godot --path . --script res://tools/recortes.gd
 # Rodar:  blender --background --factory-startup --python arte/gerar_abertura_festa.py -- [--previa PASTA]
 # Saída: quadros PNG em PASTA_QUADROS; depois o ffmpeg faz arte/abertura.ogv (ver o fim deste arquivo).
@@ -10,16 +12,17 @@ from mathutils import Vector
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RECORTES = os.path.join(AQUI, "abertura_recortes")
 FPS = 24
-DURACAO = 22.0
+DURACAO = 30.0
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 PREVIA = args[args.index("--previa") + 1] if "--previa" in args else None
 QUADROS = args[args.index("--quadros") + 1] if "--quadros" in args else os.path.join(AQUI, "abertura_quadros")
 random.seed(3)
 
 # legendas: [segundo, chave em Tema.TEXTOS, duração]; sons: [segundo, nome do Musica.sfx]
-LEGENDAS = [[0.4, "abertura_1", 4.4], [5.0, "abertura_2", 3.9], [9.3, "abertura_3", 3.6],
-            [13.6, "abertura_4", 4.4], [18.2, "abertura_5", 3.4]]
-SONS = [[9.0, "pulo"], [10.0, "crac"], [10.25, "mugido"], [11.7, "poof"], [12.5, "poof"], [18.7, "pulo"], [19.4, "pulo"]]
+LEGENDAS = [[0.4, "abertura_1", 4.2], [4.8, "abertura_2", 3.8], [8.8, "abertura_3", 3.6],
+            [17.4, "abertura_4", 3.4], [21.0, "abertura_5", 4.6], [26.2, "abertura_6", 3.2]]
+SONS = [[9.4, "traco"], [10.2, "pulo"], [12.6, "crac"], [13.6, "mugido"], [14.2, "poof"], [15.3, "poof"],
+        [18.4, "brilho"], [19.0, "pulo"], [20.4, "pulo"], [26.4, "pulo"], [27.0, "pulo"]]
 
 
 def f(seg):
@@ -108,30 +111,30 @@ def driver(o, caminho, indice, expr):
 
 # ------------------------------------------------------------------ céu, chão e luzes
 
-mundo = bpy.data.worlds.new("noite")
+mundo = bpy.data.worlds.new("dia")
 sc.world = mundo
 mundo.use_nodes = True
 bg = mundo.node_tree.nodes["Background"]
-bg.inputs["Color"].default_value = (0.012, 0.02, 0.07, 1)
+bg.inputs["Color"].default_value = (0.55, 0.78, 0.98, 1)
 bg.inputs["Strength"].default_value = 1.0
 
 bpy.ops.mesh.primitive_plane_add(size=120, location=(0, 20, 0))
 chao = bpy.context.object
 chao.data.materials.append(mat_cor("terreiro", (0.32, 0.19, 0.1)))
 
-bpy.ops.mesh.primitive_uv_sphere_add(radius=3.0, location=(16, 60, 22))
-lua = bpy.context.object
-lua.data.materials.append(mat_cor("lua", (1.0, 0.95, 0.78), emite=6.0))
-estrela = mat_cor("estrela", (1, 1, 0.9), emite=12.0)
-for i in range(160):
-    bpy.ops.mesh.primitive_ico_sphere_add(radius=random.uniform(0.05, 0.14), subdivisions=1,
-                                          location=(random.uniform(-60, 60), 62, random.uniform(6, 42)))
-    bpy.context.object.data.materials.append(estrela)
+bpy.ops.mesh.primitive_uv_sphere_add(radius=3.0, location=(16, 60, 24))
+sol_ceu = bpy.context.object
+sol_ceu.data.materials.append(mat_cor("sol", (1.0, 0.85, 0.3), emite=4.0))
+ceu = mat_cor("nuvem", (1, 1, 1), emite=0.6)
+for i in range(9):  # nuvens de papel
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=random.uniform(2.0, 3.5), location=(random.uniform(-40, 40), 62, random.uniform(14, 30)))
+    bpy.context.object.scale = (2.2, 0.3, 0.8)
+    bpy.context.object.data.materials.append(ceu)
 
-bpy.ops.object.light_add(type="SUN", rotation=(math.radians(60), 0, math.radians(-25)))
+bpy.ops.object.light_add(type="SUN", rotation=(math.radians(50), 0, math.radians(-25)))
 luar = bpy.context.object
-luar.data.energy = 0.6
-luar.data.color = (0.6, 0.7, 1.0)
+luar.data.energy = 3.5
+luar.data.color = (1.0, 0.95, 0.85)
 
 # fogueira: recorte + luz alaranjada que tremula
 fogo = recorte("fogueira", 1.5, (0.2, 7.0, 0), brilho=1.4)
@@ -139,7 +142,7 @@ bpy.ops.object.light_add(type="POINT", location=(0.2, 6.6, 1.0))
 luz_fogo = bpy.context.object
 luz_fogo.data.color = (1.0, 0.55, 0.2)
 luz_fogo.data.shadow_soft_size = 0.6
-driver(luz_fogo.data, "energy", -1, "900 + 250*sin(frame*0.9) + 150*sin(frame*2.3)")
+driver(luz_fogo.data, "energy", -1, "200 + 60*sin(frame*0.9) + 40*sin(frame*2.3)")
 driver(fogo, "scale", 2, "1 + 0.05*sin(frame*1.7)")
 
 # ------------------------------------------------------------------ arraial
@@ -219,9 +222,12 @@ for i, p in enumerate((mestra, contra)):
     driver(p, "location", 2, "abs(sin(frame*0.2 + %d))*0.18" % (i * 2))
     driver(p, "rotation_euler", 1, "0.08*sin(frame*0.2 + %d)" % (i * 2))
 
-chapeu = recorte("chapeu", 1.25, (-1.6, 3.2, 0), nome="chapeu")
-chapeu_susto = recorte("chapeu_susto", 1.25, (-1.6, 3.2, 0), nome="chapeu_susto")
+# o chapéu de Guerreiro: primeiro só o chapéu (na cabeça do Boi), depois o Chapéu vivo
+chapeu_parado = recorte("chapeu_parado", 0.75, (0, 0, 0), nome="chapeu_parado")
+chapeu = recorte("chapeu", 1.25, (0.4, 3.0, 0), nome="chapeu")
+chapeu_susto = recorte("chapeu_susto", 1.25, (0.4, 3.0, 0), nome="chapeu_susto")
 boi = recorte("boi", 1.5, (1.8, 4.6, 0), nome="boi")
+boi_susto = recorte("boi_susto", 1.5, (1.8, 4.6, 0), nome="boi_susto")
 
 # alvo da câmera
 alvo = bpy.data.objects.new("alvo", None)
@@ -240,85 +246,150 @@ tr.up_axis = "UP_Y"
 
 # ------------------------------------------------------------------ animação
 
-# câmera: chega no arraial, aproxima do Boi, segue a fuga, volta no Chapéu, abre pro caminho
-for seg, pos, olho in [
-        (0.0, (0, -16, 6.0), (0, 8, 2.0)),
-        (4.8, (-0.5, -7.5, 2.6), (0, 6, 1.4)),
-        (8.8, (1.2, -1.6, 1.4), (1.8, 4.6, 0.9)),
-        (10.4, (2.0, -2.4, 1.8), (2.6, 4.6, 1.2)),
-        (12.8, (7.0, -4.5, 2.2), (11.0, 4.4, 1.0)),
-        (13.6, (-1.6, -0.4, 1.1), (-1.6, 3.2, 0.8)),
-        (18.0, (-1.4, -0.9, 1.2), (-1.4, 3.2, 0.8)),
-        (21.8, (3.0, -12.0, 4.5), (8.0, 6.0, 1.5))]:
+def mostra(o, seg, sim):
+    chave(o, f(seg), hide_render=not sim, hide_viewport=not sim)
+
+
+# câmera: [segundo, posição, pra onde olha]; cortes secos marcados em CORTES
+CAM = [
+    (0.0, (0, -16, 6.0), (0, 8, 2.0)),            # o arraial de dia
+    (4.6, (0.6, -4.5, 2.2), (1.8, 4.6, 1.3)),     # o Boi dançando com o chapéu
+    (8.6, (0.6, -4.0, 2.0), (1.8, 4.6, 1.3)),
+    (8.7, (-1.5, 1.6, 1.0), (0.2, 6.6, 0.5)),     # CORTE: a fogueira e o foguete do lado
+    (10.4, (-1.5, 1.6, 1.0), (0.4, 6.6, 0.6)),
+    (12.6, (-3.0, -2.0, 3.0), (0.9, 7.0, 7.5)),   # segue o foguete subindo até estourar
+    (13.4, (-3.0, -2.0, 3.0), (0.9, 7.0, 7.5)),
+    (13.5, (0.8, -2.8, 1.7), (1.6, 4.4, 1.3)),    # CORTE: o Boi se espanta e o chapéu cai
+    (15.8, (3.5, -3.0, 1.8), (7.0, 4.6, 1.0)),    # o Boi foge
+    (16.6, (3.5, -3.0, 1.8), (9.0, 4.6, 1.0)),
+    (16.7, (0.6, 0.6, 0.8), (0.4, 3.0, 0.5)),     # CORTE: o chapéu caído no chão
+    (20.8, (0.2, 0.2, 0.9), (0.2, 3.0, 0.6)),
+    (21.0, (-0.6, -1.5, 1.3), (-0.4, 3.4, 0.8)),  # a Mestra chega e fala com ele
+    (25.8, (-0.6, -1.5, 1.3), (-0.2, 3.4, 0.8)),
+    (29.8, (6.0, -4.0, 1.6), (9.0, 3.4, 0.8)),    # o Chapéu vai embora atrás do Boi
+]
+CORTES = [8.6, 13.4, 16.6]
+for seg, pos, olho in CAM:
     chave(cam, f(seg), location=pos)
     chave(alvo, f(seg), location=olho)
-for o in (cam, alvo):  # corte seco do Boi pro Chapéu: sem deslizar entre 12.8 e 13.6
-    for fc in o.animation_data.action.fcurves if hasattr(o.animation_data.action, "fcurves") else []:
+for o in (cam, alvo):
+    acao = o.animation_data.action
+    for fc in getattr(acao, "fcurves", []):
         for kp in fc.keyframe_points:
-            if abs(kp.co.x - f(12.8)) < 1:
+            if any(abs(kp.co.x - f(c)) < 1 for c in CORTES):
                 kp.interpolation = "CONSTANT"
 
-# Chapéu e Boi dançando no terreiro (0-9 s)
-for q in range(1, f(9.0), 3):
+# o chapéu na cabeça do Boi (filho dele) enquanto ele dança
+chapeu_parado.parent = boi
+chave(chapeu_parado, 1, location=(0.25, -0.02, 1.32), rotation_euler=(0, 0, 0))
+mostra(chapeu, 1, False)
+mostra(chapeu_susto, 1, False)
+mostra(boi_susto, 1, False)
+for q in range(1, f(13.5), 3):
     t = q / FPS
-    chave(chapeu, q, location=(-1.6, 3.2, abs(math.sin(t * 5.0)) * 0.22))
-    chave(boi, q, location=(1.8 + math.sin(t * 1.5) * 0.4, 4.6, abs(math.sin(t * 4.2)) * 0.3),
-          rotation_euler=(0, math.sin(t * 4.2) * 0.12, 0))
-# foguete sobe e estoura
-bpy.ops.mesh.primitive_cylinder_add(radius=0.05, depth=0.4, location=(4.5, 7.5, 0.3))
+    chave(boi, q, location=(1.8 + math.sin(t * 1.5) * 0.35, 4.6, abs(math.sin(t * 4.2)) * 0.28),
+          rotation_euler=(0, math.sin(t * 4.2) * 0.1, 0))
+
+# o foguete encostado perto da fogueira: a faísca acende o pavio sem querer e ele sobe torto
+bpy.ops.mesh.primitive_cylinder_add(radius=0.06, depth=0.45, location=(0.9, 6.6, 0.25))
 foguete = bpy.context.object
-foguete.data.materials.append(mat_cor("foguete", (1, 0.7, 0.3), emite=30.0))
-chave(foguete, f(8.9), location=(4.5, 7.5, 0.3), scale=(1, 1, 1))
-chave(foguete, f(9.9), location=(3.4, 6.5, 7.5), scale=(1, 1, 1))
-chave(foguete, f(10.0), scale=(0, 0, 0))
-for i in range(36):
-    bpy.ops.mesh.primitive_ico_sphere_add(radius=0.09, subdivisions=1, location=(3.4, 6.5, 7.5))
+foguete.data.materials.append(mat_cor("foguete", (0.85, 0.15, 0.15)))
+chave(foguete, 1, location=(0.9, 6.6, 0.25), rotation_euler=(0, math.radians(-25), 0))
+chave(foguete, f(10.2), location=(0.9, 6.6, 0.25), rotation_euler=(0, math.radians(-25), 0))
+chave(foguete, f(11.4), location=(0.6, 6.9, 4.0), rotation_euler=(0, math.radians(-8), 0))
+chave(foguete, f(12.6), location=(0.9, 7.0, 7.5), rotation_euler=(0, math.radians(10), 0))
+chave(foguete, f(12.65), scale=(1, 1, 1))
+chave(foguete, f(12.7), scale=(0, 0, 0))
+faisca = mat_cor("faisca", (1, 0.75, 0.3), emite=25.0)
+bpy.ops.mesh.primitive_ico_sphere_add(radius=0.08, subdivisions=1, location=(0.6, 6.6, 0.1))
+pavio = bpy.context.object  # faísca que pula da fogueira pro pavio
+pavio.data.materials.append(faisca)
+chave(pavio, f(9.2), location=(0.25, 6.9, 0.9), scale=(0, 0, 0))
+chave(pavio, f(9.3), scale=(1, 1, 1))
+chave(pavio, f(10.1), location=(0.95, 6.6, 0.3), scale=(1, 1, 1))
+chave(pavio, f(10.2), scale=(0, 0, 0))
+for k in range(18):  # rastro de fogo do foguete subindo
+    bpy.ops.mesh.primitive_ico_sphere_add(radius=0.07, subdivisions=1)
+    r = bpy.context.object
+    r.data.materials.append(faisca)
+    t0 = 10.2 + k * 0.13
+    chave(r, f(t0) - 1, scale=(0, 0, 0), location=(0.9, 6.6, 0.25))
+    pos = Vector((0.9 - 0.3 * min(1, (t0 - 10.2) / 1.2), 6.8, 0.25 + (t0 - 10.2) * 3.1))
+    chave(r, f(t0), scale=(1, 1, 1), location=pos)
+    chave(r, f(t0 + 0.5), scale=(0, 0, 0), location=pos - Vector((0, 0, 0.4)))
+for i in range(40):  # estouro colorido
+    bpy.ops.mesh.primitive_ico_sphere_add(radius=0.1, subdivisions=1, location=(0.9, 7.0, 7.5))
     fa = bpy.context.object
     fa.data.materials.append(mats_fita[i % len(mats_fita)] if i % 2 else lampada)
-    d = Vector((random.uniform(-1, 1), random.uniform(-0.4, 0.4), random.uniform(-1, 1))).normalized() * random.uniform(1.8, 3.0)
-    chave(fa, f(9.95), scale=(0, 0, 0), location=(3.4, 6.5, 7.5))
-    chave(fa, f(10.0), scale=(1, 1, 1))
-    chave(fa, f(11.2), location=Vector((3.4, 6.5, 7.5)) + d - Vector((0, 0, 0.8)), scale=(0.4, 0.4, 0.4))
-    chave(fa, f(11.6), scale=(0, 0, 0))
-bpy.ops.object.light_add(type="POINT", location=(3.4, 6.0, 7.0))
+    d = Vector((random.uniform(-1, 1), random.uniform(-0.4, 0.4), random.uniform(-1, 1))).normalized() * random.uniform(2.0, 3.2)
+    chave(fa, f(12.6), scale=(0, 0, 0), location=(0.9, 7.0, 7.5))
+    chave(fa, f(12.7), scale=(1, 1, 1))
+    chave(fa, f(13.9), location=Vector((0.9, 7.0, 7.5)) + d - Vector((0, 0, 0.8)), scale=(0.4, 0.4, 0.4))
+    chave(fa, f(14.3), scale=(0, 0, 0))
+bpy.ops.object.light_add(type="POINT", location=(0.9, 6.5, 7.0))
 clarao = bpy.context.object
 clarao.data.color = (1, 0.8, 0.5)
-chave(clarao.data, f(9.95), energy=0.0)
-chave(clarao.data, f(10.05), energy=12000.0)
-chave(clarao.data, f(11.0), energy=0.0)
+chave(clarao.data, f(12.6), energy=0.0)
+chave(clarao.data, f(12.7), energy=6000.0)
+chave(clarao.data, f(13.6), energy=0.0)
 
-# o Boi se espanta (pulo) e dispara pra direita, aos pinotes
-chave(boi, f(9.0), location=(1.8, 4.6, 0), rotation_euler=(0, 0, 0))
-chave(boi, f(10.1), location=(1.8, 4.6, 0))
-chave(boi, f(10.45), location=(1.9, 4.6, 1.1), rotation_euler=(0, -0.35, 0))
-chave(boi, f(10.8), location=(2.2, 4.6, 0), rotation_euler=(0, 0, 0))
-for q in range(f(10.8), f(13.4), 2):
-    k = (q - f(10.8)) / (f(13.4) - f(10.8))
-    chave(boi, q, location=(2.2 + k * 14.0, 4.6, abs(math.sin(k * 18)) * 0.45),
-          rotation_euler=(0, math.sin(k * 18) * 0.18, 0))
+# o Boi se espanta: troca pra cara de susto, pula, e o chapéu voa da cabeça e cai no chão
+mostra(boi, 0, True)
+mostra(chapeu_parado, 0, True)
+for o, sim in ((boi, False), (boi_susto, True)):
+    mostra(o, 13.5, sim)
+chave(boi_susto, f(13.5), location=(1.8, 4.6, 0), rotation_euler=(0, 0, 0))
+chave(boi_susto, f(13.9), location=(1.9, 4.6, 0.6), rotation_euler=(0, -0.35, 0))
+chave(boi_susto, f(14.3), location=(2.2, 4.6, 0), rotation_euler=(0, 0, 0))
+for q in range(f(14.3), f(16.6), 2):
+    k = (q - f(14.3)) / (f(16.6) - f(14.3))
+    chave(boi_susto, q, location=(2.2 + k * 14.0, 4.6, abs(math.sin(k * 16)) * 0.45),
+          rotation_euler=(0, math.sin(k * 16) * 0.18, 0))
+mostra(boi_susto, 16.6, False)  # sumiu: daqui pra frente o Boi não aparece mais
+chave(chapeu_parado, f(13.5), location=(0.25, -0.02, 1.32), rotation_euler=(0, 0, 0))
+chapeu_parado.keyframe_insert("location", frame=f(13.5))
+# o chapéu sai do Boi (vira objeto solto no mundo) e cai rodando até o chão
+solto = recorte("chapeu_parado", 0.75, (1.9, 4.6, 1.4), nome="chapeu_solto")
+mostra(solto, 1, False)
+mostra(chapeu_parado, 13.6, False)
+mostra(solto, 13.6, True)
+chave(solto, f(13.6), location=(2.0, 4.6, 1.5), rotation_euler=(0, 0, 0))
+chave(solto, f(14.0), location=(1.4, 4.0, 1.9), rotation_euler=(0, math.radians(-140), 0))
+chave(solto, f(14.6), location=(0.6, 3.3, 0.6), rotation_euler=(0, math.radians(-320), 0))
+chave(solto, f(14.8), location=(0.4, 3.0, 0.0), rotation_euler=(0, math.radians(-360), 0))
+chave(solto, f(14.95), location=(0.4, 3.0, 0.12))
+chave(solto, f(15.1), location=(0.4, 3.0, 0.0))
 # a barraca e o varal da frente vão ao chão quando ele passa
-chave(barraca_cai, f(11.6), rotation_euler=(0, 0, 0), location=(6.0, 4.4, 0))
-chave(barraca_cai, f(12.3), rotation_euler=(math.radians(-8), math.radians(78), 0), location=(6.4, 4.2, 0.2))
-chave(varal_cai, f(12.3), location=(0, 6.0, 5.0))
-chave(varal_cai, f(13.0), location=(0, 6.0, 2.2), rotation_euler=(0, math.radians(9), 0))
+chave(barraca_cai, f(15.0), rotation_euler=(0, 0, 0), location=(6.0, 4.4, 0))
+chave(barraca_cai, f(15.7), rotation_euler=(math.radians(-8), math.radians(78), 0), location=(6.4, 4.2, 0.2))
+chave(varal_cai, f(15.7), location=(0, 6.0, 5.0))
+chave(varal_cai, f(16.4), location=(0, 6.0, 2.2), rotation_euler=(0, math.radians(9), 0))
 
-# Chapéu: susto, ouve a Pastorinha, e corre atrás do Boi
-chave(chapeu, f(9.9), hide_render=False, hide_viewport=False)
-chave(chapeu, f(10.0), hide_render=True, hide_viewport=True)
-chave(chapeu_susto, 1, hide_render=True, hide_viewport=True)
-chave(chapeu_susto, f(10.0), hide_render=False, hide_viewport=False)
-chave(chapeu_susto, f(17.9), hide_render=False, hide_viewport=False)
-chave(chapeu_susto, f(18.0), hide_render=True, hide_viewport=True)
-chave(chapeu, f(18.0), hide_render=False, hide_viewport=False, location=(-1.6, 3.2, 0))
-chave(chapeu_susto, f(10.0), location=(-1.6, 3.2, 0))
-chave(chapeu_susto, f(10.3), location=(-1.6, 3.2, 0.5))
-chave(chapeu_susto, f(10.6), location=(-1.6, 3.2, 0))
-for q in range(f(18.6), f(21.8), 2):
-    k = (q - f(18.6)) / (f(21.8) - f(18.6))
-    chave(chapeu, q, location=(-1.6 + k * 16.0, 3.2 + k * 1.5, abs(math.sin(k * 16)) * 0.4))
-# a Mestra vem pra perto pra falar com ele
-chave(mestra, f(13.4), location=(-3.6, 5.0, 0))
-chave(mestra, f(14.2), location=(-2.6, 3.6, 0))
+# o chapéu caído treme... e ganha vida (troca pro Chapéu de olhos abertos, num pulinho)
+for q, dx in ((f(17.0), 0.0), (f(17.2), 0.05), (f(17.4), -0.05), (f(17.6), 0.05), (f(17.8), 0.0)):
+    chave(solto, q, location=(0.4 + dx, 3.0, 0.0))
+chave(solto, f(18.3), scale=(1, 1, 1))
+chave(solto, f(18.45), scale=(1.25, 1.25, 0.8))
+mostra(solto, 18.5, False)
+mostra(chapeu_susto, 18.5, True)
+chave(chapeu_susto, f(18.5), location=(0.4, 3.0, 0.0))
+chave(chapeu_susto, f(18.8), location=(0.4, 3.0, 0.5))
+chave(chapeu_susto, f(19.1), location=(0.4, 3.0, 0.0))
+mostra(chapeu_susto, 20.2, False)
+mostra(chapeu, 20.2, True)
+chave(chapeu, f(20.2), location=(0.4, 3.0, 0.0))
+chave(chapeu, f(20.5), location=(0.4, 3.0, 0.35))
+chave(chapeu, f(20.8), location=(0.4, 3.0, 0.0))
+chave(chapeu, f(26.2), location=(0.4, 3.0, 0.0))
+for q in range(f(26.4), f(29.8), 2):  # corre atrás do Boi
+    k = (q - f(26.4)) / (f(29.8) - f(26.4))
+    chave(chapeu, q, location=(0.4 + k * 12.0, 3.0 + k * 0.8, abs(math.sin(k * 14)) * 0.4))
+
+# a Mestra chega, leva um susto (pula pra trás) e fala com o Chapéu
+chave(mestra, f(19.5), location=(-3.6, 5.0, 0))
+chave(mestra, f(20.6), location=(-1.2, 3.4, 0))
+chave(mestra, f(21.0), location=(-1.6, 3.5, 0.5))
+chave(mestra, f(21.3), location=(-1.8, 3.5, 0))
 
 # ------------------------------------------------------------------ deixas pro Godot e render
 
@@ -328,7 +399,7 @@ with open(os.path.join(AQUI, "abertura_tempos.json"), "w", encoding="utf-8") as 
 if PREVIA:
     os.makedirs(PREVIA, exist_ok=True)
     sc.render.image_settings.file_format = "PNG"
-    for seg in (2.0, 7.5, 10.1, 11.9, 15.0, 20.0):
+    for seg in (2.0, 6.0, 9.8, 12.0, 13.9, 15.2, 17.5, 19.0, 22.0, 28.0):
         sc.frame_set(f(seg))
         sc.render.filepath = os.path.join(PREVIA, "previa_%04.1f.png" % seg)
         bpy.ops.render.render(write_still=True)
@@ -337,4 +408,4 @@ else:
     sc.render.image_settings.file_format = "PNG"
     sc.render.filepath = os.path.join(QUADROS, "")
     bpy.ops.render.render(animation=True)
-# ffmpeg -y -framerate 24 -i QUADROS/%04d.png -vf "fade=out:st=21.4:d=0.6:color=white" -c:v libtheora -q:v 8 arte/abertura.ogv
+# ffmpeg -y -framerate 24 -i QUADROS/%04d.png -vf "fade=out:st=29.4:d=0.6:color=white" -c:v libtheora -q:v 8 arte/abertura.ogv

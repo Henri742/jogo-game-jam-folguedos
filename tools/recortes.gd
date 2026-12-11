@@ -26,13 +26,19 @@ func _personagens() -> void:
 	vp.add_child(cam)
 	var luz := DirectionalLight3D.new()
 	vp.add_child(luz)
-	for p in [["chapeu", "feliz", 1.9], ["chapeu_susto", "susto", 1.9], ["boi", "risada", 1.6], ["boi_feliz", "feliz", 1.6]]:
-		var d: Dictionary = Personagens.borracha() if p[0].begins_with("chapeu") else Personagens.apontador()
+	for p in [["chapeu", "feliz", 1.9], ["chapeu_susto", "susto", 1.9], ["chapeu_parado", "", 1.9], ["boi", "risada", 1.6],
+			["boi_feliz", "feliz", 1.6], ["boi_susto", "susto", 1.6]]:
+		var d: Dictionary
+		if p[0] == "chapeu_parado":  # só o chapéu, sem vida: o que fica na cabeça do Boi
+			d = Personagens.borracha(false)
+		else:
+			d = Personagens.borracha() if p[0].begins_with("chapeu") else Personagens.apontador()
 		cam.size = p[2]
 		cam.position.y = p[2] * 0.5 - 0.1
 		vp.add_child(d.raiz)
 		for k in 8:
-			d.rosto.expressar(p[1], 99.0)
+			if d.rosto:
+				d.rosto.expressar(p[1], 99.0)
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var img := vp.get_texture().get_image()

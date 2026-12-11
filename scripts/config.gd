@@ -21,6 +21,8 @@ static func itens(fechar: Callable, texto_fechar := "Voltar", com_som := true) -
 	l.append(_acess("Legendas dos sons", "legendas", "liga"))
 	l.append(_acess("Daltonismo", "daltonismo", "lista", {"opcoes": Acess.DALTONISMO}))
 	l.append(_acess("Tela tremendo", "tremor", "liga"))
+	l.append(_acess("Câmera com arrasto (movimento)", "camera_suave", "liga"))
+	l.append(_acess("Traço de xilogravura", "gravura", "liga"))
 	l.append(_acess("Modo ajuda (sem dano)", "sem_dano", "liga"))
 	l.append(_acess("Dicas ficam mais tempo", "dicas_longas", "liga"))
 	l.append({"texto": "Ícones do controle genérico", "tipo": "lista", "opcoes": ["Xbox", "PlayStation"],

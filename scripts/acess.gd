@@ -15,9 +15,11 @@ static var daltonismo := 0      # índice em DALTONISMO
 static var tremor := true
 static var sem_dano := false    # modo ajuda: bicho não tira coração
 static var dicas_longas := false
+static var camera_suave := true  # câmera com arrasto (desligado = presa no Chapéu, sem rastro na tela)
+static var gravura := true       # contorno de tinta de xilogravura na tela toda
 static var _carregado := false
 
-const NOMES := ["fonte", "brilho", "legendas", "daltonismo", "tremor", "sem_dano", "dicas_longas"]
+const NOMES := ["fonte", "brilho", "legendas", "daltonismo", "tremor", "sem_dano", "dicas_longas", "camera_suave", "gravura"]
 
 
 static func existe() -> bool:
@@ -43,6 +45,8 @@ static func obter(nome: String) -> Variant:
 		"daltonismo": return daltonismo
 		"tremor": return tremor
 		"sem_dano": return sem_dano
+		"camera_suave": return camera_suave
+		"gravura": return gravura
 		_: return dicas_longas
 
 
@@ -54,6 +58,8 @@ static func definir(nome: String, valor: Variant, gravar := true) -> void:
 		"daltonismo": daltonismo = clampi(int(valor), 0, DALTONISMO.size() - 1)
 		"tremor": tremor = bool(valor)
 		"sem_dano": sem_dano = bool(valor)
+		"camera_suave": camera_suave = bool(valor)
+		"gravura": gravura = bool(valor)
 		_: dicas_longas = bool(valor)
 	if gravar:
 		var cf := ConfigFile.new()

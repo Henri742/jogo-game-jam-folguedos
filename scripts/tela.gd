@@ -6,9 +6,21 @@ shader_type canvas_item;
 uniform sampler2D tela : hint_screen_texture, filter_linear;
 uniform int tipo = 0;        // daltonismo: 1 protanopia, 2 deuteranopia, 3 tritanopia
 uniform float brilho = 1.0;
+uniform bool gravura = true;
 // Daltonize: simula o que a pessoa não vê e joga essa diferença pros canais que ela enxerga
 void fragment() {
 	vec3 c = texture(tela, SCREEN_UV).rgb;
+	if (gravura) {
+		// tinta de xilogravura: onde a cor muda de repente vira traço escuro; e um granulado de papel
+		vec2 px = 1.0 / vec2(textureSize(tela, 0));
+		float l = dot(c, vec3(0.3, 0.59, 0.11));
+		float lx = dot(texture(tela, SCREEN_UV + vec2(px.x, 0.0)).rgb, vec3(0.3, 0.59, 0.11));
+		float ly = dot(texture(tela, SCREEN_UV + vec2(0.0, px.y)).rgb, vec3(0.3, 0.59, 0.11));
+		float borda = smoothstep(0.08, 0.22, abs(l - lx) + abs(l - ly));
+		c = mix(c, c * 0.25, borda * 0.6);
+		float grao = fract(sin(dot(floor(FRAGCOORD.xy / 2.0), vec2(12.9898, 78.233))) * 43758.5453);
+		c *= 0.97 + 0.05 * grao;
+	}
 	if (tipo > 0) {
 		float L = 17.8824 * c.r + 43.5161 * c.g + 4.11935 * c.b;
 		float M = 3.45565 * c.r + 27.1554 * c.g + 3.86714 * c.b;
@@ -45,7 +57,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	_filtro.visible = Acess.daltonismo > 0 or absf(Acess.brilho - 1.0) > 0.01
+	_filtro.visible = Acess.daltonismo > 0 or absf(Acess.brilho - 1.0) > 0.01 or Acess.gravura
 	var sm := _filtro.material as ShaderMaterial
 	sm.set_shader_parameter("tipo", Acess.daltonismo)
 	sm.set_shader_parameter("brilho", Acess.brilho)
+	sm.set_shader_parameter("gravura", Acess.gravura)

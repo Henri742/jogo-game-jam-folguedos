@@ -41,9 +41,11 @@ const ZONAS_DICA := [
 	[11.0, 16.0, "dica_pular", "pular", Vector3(15.5, 3.3, 0), "estrela", Color(0.2, 0.7, 0.3)],
 	[19.0, 24.5, "dica_beirada", "cima", Vector3(21.0, 3.6, 0), "flor", Color(0.55, 0.3, 0.85)],
 	[29.5, 34.5, "dica_desenhar", "desenhar", Vector3(36.5, 5.8, 0), "nuvem", Color(0.1, 0.6, 0.75)],
-	[41.0, 44.0, "dica_tinta", "sugar", Vector3(44.0, 5.6, 0), "onda", Color(0.08, 0.22, 0.85)],
 	[47.0, 52.5, "dica_tachinha", "desenhar", Vector3(53.0, 6.0, 0), "estrela", Color(0.9, 0.25, 0.5)],
 	[60.0, 64.0, "dica_atacar", "atacar", Vector3(63.0, 5.8, 0), "flor", Color(0.85, 0.6, 0.05)],
+	[66.0, 71.0, "dica_tinta", "sugar", Vector3(69.5, 5.6, 0), "onda", Color(0.08, 0.22, 0.85)],
+	[79.0, 85.0, "dica_medalhas_inicio", "desenhar", Vector3(84.0, 6.6, 0), "nuvem", Color(0.85, 0.55, 0.05)],
+	[101.0, 107.0, "dica_gangorra", "desenhar", Vector3(104.0, 7.2, 0), "estrela", Color(0.9, 0.25, 0.5)],
 ]
 var _zonas_feitas := {}  # placa de tutorial que o Chapéu já passou não volta mais
 # Fase única, 3 mapas longos: Lagoa (-24..150, subchefe Siri-Rei), Sertão (150..285, subchefe Calango-Rei)
@@ -52,13 +54,14 @@ const CHECKPOINTS := [Vector3(1.5, 0.05, 0), Vector3(27, 2.45, 0), Vector3(43, 2
 	Vector3(100, 2.45, 0), Vector3(124, 2.45, 0), Vector3(151, 2.45, 0), Vector3(164, 2.45, 0), Vector3(187, 2.45, 0),
 	Vector3(211.5, 2.45, 0), Vector3(254, 2.45, 0), Vector3(287, 2.45, 0), Vector3(336.8, 2.45, 0), Vector3(357, 2.45, 0),
 	Vector3(380, 2.45, 0)]
-const TACHINHAS := [Vector3(56, 2.3, 0)]
+# pregos: a fita que passa por um deles fica presa e vira gangorra; os outros ficam na frente de paredes altas
+const TACHINHAS := [Vector3(56, 2.3, 0), Vector3(106.8, 6.0, 0), Vector3(215.2, 6.2, 0), Vector3(314.8, 6.2, 0)]
 # [posição, tipo]: siris na Lagoa; calango e mandacaru no Sertão; morcegos no Velho Chico; os "_rei" são subchefes
 const INIMIGOS := [[Vector3(21, 0.05, 0), "siri"], [Vector3(46, 2.45, 0), "siri_duro"],
 	[Vector3(75, 2.45, 0), "siri"], [Vector3(80, 3.65, 0), "siri_duro"], [Vector3(88, 2.45, 0), "siri"],
 	[Vector3(104, 2.45, 0), "siri"], [Vector3(117, 2.45, 0), "siri_duro"], [Vector3(139, 2.45, 0), "siri_rei"],
 	[Vector3(155, 2.45, 0), "calango"], [Vector3(159.5, 2.45, 0), "mandacaru"],
-	[Vector3(218, 2.45, 0), "calango"], [Vector3(231.5, 3.65, 0), "mandacaru_florido"],
+	[Vector3(222, 2.45, 0), "calango"], [Vector3(231.5, 3.65, 0), "mandacaru_florido"],
 	[Vector3(237.5, 2.45, 0), "calango_vermelho"], [Vector3(250.5, 2.45, 0), "mandacaru"],
 	[Vector3(272, 2.45, 0), "calango_rei"],
 	[Vector3(307, 5.0, 0), "morcego"], [Vector3(342.5, 5.0, 0), "morcego"], [Vector3(346, 5.5, 0), "morcego"],
@@ -87,7 +90,7 @@ const ESTRELAS := [
 	# Lagoa, segunda metade
 	Vector3(63, 3.2, 0), Vector3(67.5, 3.4, 0), Vector3(72, 3.2, 0), Vector3(74.8, 4.6, 0), Vector3(79, 4.4, 0),
 	Vector3(83, 4.4, 0), Vector3(86, 3.2, 0), Vector3(95.5, 4.6, 0), Vector3(102, 3.2, 0), Vector3(106, 3.2, 0),
-	Vector3(111, 5.6, 0), Vector3(115, 3.2, 0), Vector3(121.2, 3.8, 0), Vector3(126, 3.2, 0),
+	Vector3(111, 7.4, 0), Vector3(115, 3.2, 0), Vector3(121.2, 3.8, 0), Vector3(126, 3.2, 0),
 	# Sertão
 	Vector3(152, 3.2, 0), Vector3(156.5, 3.6, 0), Vector3(161, 3.2, 0),
 	Vector3(163, 3.4, 0), Vector3(169, 4.2, 0), Vector3(174, 3.2, 0), Vector3(178, 4.4, 0), Vector3(182, 3.2, 0),
@@ -95,14 +98,14 @@ const ESTRELAS := [
 	Vector3(214, 3.2, 0), Vector3(216, 3.2, 0), Vector3(220.5, 4.2, 0), Vector3(230, 5.2, 0), Vector3(236, 3.4, 0),
 	Vector3(244, 4.4, 0), Vector3(250, 3.4, 0), Vector3(256, 3.4, 0),
 	# Velho Chico
-	Vector3(290, 3.2, 0), Vector3(297, 4.4, 0), Vector3(305, 3.2, 0), Vector3(310, 3.4, 0), Vector3(318, 5.6, 0),
+	Vector3(290, 3.2, 0), Vector3(297, 4.4, 0), Vector3(305, 3.2, 0), Vector3(310, 3.4, 0), Vector3(318, 7.6, 0),
 	Vector3(327, 5.2, 0), Vector3(336, 3.2, 0), Vector3(342, 3.2, 0), Vector3(350, 4.4, 0), Vector3(358, 3.2, 0),
 	Vector3(363, 3.4, 0), Vector3(370, 3.2, 0), Vector3(376.5, 4.0, 0), Vector3(380, 3.2, 0),
 ]
 # carretel: só se compra na casinha, 1 medalha cada; medalha sai dos quebra-cabeças escondidos (SEGREDOS) e dos subchefes
 const TINTA_POR_CARRETEL := 20.0  # Caneta.TINTA_TETO = TINTA_MAX + Loja.CARRETEIS * isto
 ## Lugares secretos lá no alto (fora da tela; umas fitinhas penduradas entregam): [x0, x1, topo, tipo do Enigma]
-const SEGREDOS := [[43.6, 48.4, 8.6, "zabumba"], [249.6, 255.4, 9.0, "candeeiro"], [338.6, 343.4, 8.6, "carranca"]]
+const SEGREDOS := [[85.0, 89.8, 8.6, "zabumba"], [249.6, 255.4, 9.0, "candeeiro"], [338.6, 343.4, 8.6, "carranca"]]
 ## Casinhas da Mestra (lojinha de roupa, cordel e carretel), em canto sem bicho; ↑ na porta entra.
 const CASAS := [Vector3(29.6, 2.4, 0), Vector3(166.5, 2.4, 0), Vector3(333.4, 2.4, 0)]
 # tubinhos de tinta perto de onde precisa desenhar: nunca fica sem tinta pra seguir
@@ -255,17 +258,19 @@ func _montar_fase() -> void:
 	_bloco(75.5, 84, 3.6)
 	_bloco(84, 92, 2.4)
 	_bloco(99, 108, 2.4)  # 92-99: ponte de fita
-	_bloco(108, 114, 4.8)
+	_bloco(108, 114, 6.6)  # paredão: sobe com a gangorra do prego
 	_bloco(114, 120, 2.4)
 	_bloco(122.5, VAO[0], 2.4)  # arena do Siri-Rei, depois o Sertão
-	_bloco(VAO[1], 224, 2.4)
+	_bloco(VAO[1], 216.5, 2.4)
+	_bloco(216.5, 220, 6.8)  # paredão do prego
+	_bloco(220, 224, 2.4)
 	_bloco(227, 234, 3.6)  # buraquinho de pulo e um degrau
 	_bloco(234, 241, 2.4)
 	_bloco(247, RIOS[0][0], 2.4)  # 241-247: buraco de ponte de fita; arena do Calango-Rei; começa o Velho Chico
 	# Velho Chico: rios largos com jangada, barranco alto
 	_bloco(RIOS[0][1], 312, 2.4)
-	_bloco(312, 316, 3.6)
-	_bloco(316, RIOS[1][0], 4.8)
+	_bloco(312, 316, 2.4)
+	_bloco(316, RIOS[1][0], 6.8)  # paredão do prego
 	_bloco(RIOS[1][1], RIOS[2][0], 2.4)
 	_bloco(RIOS[2][1], 375, 2.4)
 	_bloco(377.5, ARENA[1], 2.4)
@@ -455,7 +460,7 @@ func _cenario() -> void:
 		var meio := tex.get_size() / 4.0
 		var s := Personagens.desenho(c[0], c[1], Vector2(meio.x, meio.y * 2.0), 0.0)
 		s.position += Vector3(c[2], c[3], -0.6)
-		s.modulate = Color(0.86, 0.86, 0.9)  # meio-fundo: um tom abaixo do mapa, que é onde se pisa
+		s.modulate = Color(0.74, 0.76, 0.84)  # meio-fundo: mais escuro e azulado que o mapa, que é onde se pisa
 		add_child(s)
 		_decor.append([s, c[2], c[3]])
 	# o arraial da festa no começo: o Boi derruba tudo na abertura
@@ -485,11 +490,22 @@ func _cenario() -> void:
 				pd.position = Vector3(x, -4.3, 0)
 				pd.modulate = Color(0.95, 0.75, 0.6)
 				f.add_child(pd)
-		for sp in f.get_children():  # bem longe: desbotado no céu, pra não parecer chão
-			sp.modulate = Color(sp.modulate.r, sp.modulate.g, sp.modulate.b, 0.5)
+		for sp in f.get_children():  # bem longe: opaco, mas puxado pra cor do céu (perspectiva do ar)
+			sp.modulate = Color(sp.modulate * 0.55 + Tema.MUNDOS[i][2] * 0.45, 1.0)
+		var nevoa := MeshInstance3D.new()  # véu claro entre o longe e o perto: separa as camadas
+		var qn := QuadMesh.new()
+		qn.size = Vector2(60, 6)
+		nevoa.mesh = qn
+		nevoa.position = Vector3(0, -2.2, 0.05)
+		var mn := StandardMaterial3D.new()
+		mn.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mn.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mn.albedo_color = Color(1, 0.98, 0.94, 0.35)
+		nevoa.material_override = mn
+		f.add_child(nevoa)
 		# o sol fica parado no céu (antes ia junto com o fundo que dá a volta a cada 24 m e pulava/piscava)
 		var sol := Personagens.desenho("sol", 0.012 if i == 0 else 0.016, Vector2(75, 75), 0.1)
-		sol.position = Vector3(5.0, 0.6 if i == 2 else 2.6, -20.75)  # no Velho Chico o sol já vai se pondo
+		sol.position = Vector3(5.0, 1.8 if i == 2 else 2.6, -20.75)  # no Velho Chico o sol já vai se pondo
 		camera.add_child(sol)
 		_sois.append(sol)
 
@@ -500,11 +516,21 @@ func _assentar_cenario() -> void:
 	await get_tree().physics_frame
 	var espaco := get_world_3d().direct_space_state
 	for d in _decor:
-		var hit := espaco.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(d[1], 20, 0), Vector3(d[1], -7, 0), 1))
-		if hit.is_empty() or hit.position.y < -1.0:
-			d[0].visible = false
-		else:
-			d[0].position.y += hit.position.y - 0.3 - d[2]  # base um tiquinho abaixo da linha do chão
+		var spr: Sprite3D = d[0]
+		var meia: float = spr.get_aabb().size.x * absf(spr.scale.x) * 0.4  # perto das pontas do desenho
+		var achou := false
+		for dx in [0.0, -1.0, 1.0, -2.0, 2.0, -3.0, 3.0]:  # procura um lugar perto onde a base inteira pisa no mesmo chão
+			var x: float = d[1] + dx
+			var ys := []
+			for px in [x - meia, x, x + meia]:
+				var hit := espaco.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(px, 20, 0), Vector3(px, -7, 0), 1))
+				ys.append(-99.0 if hit.is_empty() else hit.position.y)
+			if ys.min() > -1.0 and ys.max() - ys.min() < 0.15:
+				spr.position.x += dx
+				spr.position.y += ys[1] - 0.45 - d[2]  # base afundada atrás da beira do chão: fica claro que está atrás
+				achou = true
+				break
+		spr.visible = achou
 
 
 func _tachinha(p: Vector3) -> void:
@@ -512,12 +538,30 @@ func _tachinha(p: Vector3) -> void:
 	sb.collision_layer = 0
 	sb.collision_mask = 0
 	sb.position = p
-	var cabeca := Modelos.cilindro(0.2, 0.22, 0.12, Tema.VERMELHO, 20)
+	# prego de ferro batido numa tábua fincada no chão (ou na beira do bloco)
+	# os pregos altos ficam em chão de 2.4 (física ainda não existe na montagem); o de cima do buraco tem tábua curta
+	var alto: float = (p.y - 2.4 + 0.35) if p.y > 3.0 else 0.95
+	var tabua := Modelos.caixa(Vector3(0.36, alto, 0.12), Color(0.55, 0.36, 0.2))
+	tabua.position = Vector3(0, 0.35 - alto / 2.0, 0.28)
+	sb.add_child(tabua)
+	for k in 3:  # veios da madeira
+		var veio := Modelos.caixa(Vector3(0.03, alto * 0.8, 0.01), Color(0.35, 0.22, 0.12))
+		veio.position = Vector3(-0.1 + k * 0.1, 0.35 - alto / 2.0, 0.345)
+		sb.add_child(veio)
+	var haste := Modelos.cilindro(0.045, 0.045, 0.28, Color(0.45, 0.46, 0.5), 10)
+	haste.rotation.x = PI / 2.0
+	haste.position.z = 0.42
+	sb.add_child(haste)
+	var cabeca := Modelos.cilindro(0.21, 0.21, 0.05, Color(0.62, 0.63, 0.67), 18)
 	cabeca.rotation.x = PI / 2.0
-	cabeca.position.z = 0.45
+	cabeca.position.z = 0.57
 	sb.add_child(cabeca)
-	var brilho := Modelos.esfera(0.06, Color(1, 0.8, 0.8))
-	brilho.position = Vector3(-0.07, 0.07, 0.52)
+	var aro := Modelos.cilindro(0.24, 0.24, 0.03, Tema.CONTORNO, 18)  # contorno de xilogravura
+	aro.rotation.x = PI / 2.0
+	aro.position.z = 0.55
+	sb.add_child(aro)
+	var brilho := Modelos.esfera(0.035, Color(0.95, 0.95, 1.0))
+	brilho.position = Vector3(-0.05, 0.05, 0.6)
 	sb.add_child(brilho)
 	add_child(sb)
 	tachinhas.append(sb)
@@ -809,13 +853,13 @@ func _camera(delta_jogo: float) -> void:
 	for i in _fundos.size():  # o fundo de longe anda devagar (parallax) e troca com o mundo
 		_fundos[i].visible = Tema.MUNDOS[i] == w
 		_sois[i].visible = _fundos[i].visible
-		_sois[i].position.y = (2.6 if i < 2 else 0.6) - (camera.global_position.y - 3.0) * 0.9
-		_fundos[i].position.x = -fposmod(camera.global_position.x * 0.35, 24.0)
+		_sois[i].position.y = (2.6 if i < 2 else 1.8) - (camera.global_position.y - 3.0) * 0.9
+		_fundos[i].position.x = -fposmod(camera.global_position.x * 0.55, 24.0)  # passa por trás, não acompanha o Chapéu
 		_fundos[i].position.y = -(camera.global_position.y - 3.0) * 0.9  # longe: sobe bem menos que o mapa
 	if b.estado == "morto":
 		return
 	alvo.x = maxf(alvo.x, _volta + 7.6)
-	camera.global_position = camera.global_position.lerp(alvo, minf(1.0, 4.0 * delta))
+	camera.global_position = camera.global_position.lerp(alvo, minf(1.0, (4.0 if Acess.camera_suave else 14.0) * delta))
 	sm.set_shader_parameter("horizonte", 1.6 + (camera.global_position.y - 3.0) * 0.1)  # o horizonte quase não se mexe
 	if _tremor > 0.0:  # pisão do coco de roda
 		_tremor -= delta
@@ -1114,7 +1158,7 @@ func pegar(c: Coletavel) -> void:
 			hud.ganhou_estrela_tinta()
 			Musica.sfx("brilho", 0.0)
 			borracha.m.rosto.expressar("feliz", 1.5)
-			hud.dica_temporaria("dica_medalha", "", 5.0)
+			hud.dica_temporaria("dica_medalha", "", 9.0)
 		"mola":
 			mola = MOLA_DURACAO
 			Musica.sfx("checkpoint", 0.0)
@@ -1361,8 +1405,7 @@ func _fua_do_boi() -> void:
 	borracha.controlavel = true
 	hud.dica_temporaria("inicio_fua", "", 5.5)
 	await get_tree().create_timer(5.7).timeout
-	if not fim:  # a Pastorinha já avisa das medalhas: são raras e ficam escondidas
-		hud.dica_temporaria("dica_medalhas_inicio", "", 9.0)
+	pass  # as medalhas só são explicadas perto do primeiro desafio (ZONAS_DICA)
 
 
 ## Depois do fuá: a Pastorinha conta que as fitas do chapéu viram chão, e a fita se desenha sozinha

@@ -139,3 +139,11 @@ Sem os atalhos: Godot → Importar → escolher `project.godot` → F5.
 Print da tela: `godot --path . -- --captura=C:/print.png --x=40 --espera=2`
 (`--cabeca`, `--cabeca --sugar` e `--empurrar` mostram o desenho na cabeça, as bolhas de tinta e ela empurrando;
 com `--abertura`, o print é da abertura: `godot --path . -- --abertura --captura=C:/print.png --espera=12`)
+
+## Rodada: prego, ritmo das dicas, gravura, abertura de dia
+- **Prego de verdade** (tábua, haste e cabeça de ferro): 4 pregos (x 56, 106.8, 215.2, 314.8). Os três novos ficam diante de paredões altos que só se sobe com a gangorra da fita.
+- **Dicas uma por vez**: o desafio zabumba passou para x 85; medalhas só são explicadas perto dele; a primeira medalha explica o que é e para que serve.
+- **Visual**: filtro de traço de xilogravura (pode desligar em Configurações → "Traço de xilogravura"); opção "Câmera com arrasto" para quem enjoa com o movimento.
+- **Fundo**: barcos e morros do longe opacos, puxados para a cor do céu, com véu claro; passam mais rápido por trás. Pedras do meio-fundo assentam no chão inteiro.
+- **Chapéu**: braços e pernas viraram fitas com guizo, e o chapéu ganhou aba com franja.
+- **Abertura (30 s, de dia)**: o Boi dança com o chapéu na cabeça; uma faísca acende o foguete sem querer; a câmera segue o foguete; o Boi se assusta e o chapéu cai; ele foge; o chapéu ganha vida; a Mestra se espanta e fala com ele; o Chapéu sai atrás do Boi, que já sumiu.

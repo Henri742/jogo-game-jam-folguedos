@@ -31,7 +31,8 @@ const COR_FAIXA := Color(0.97, 0.78, 0.12)
 
 
 ## O Chapéu de Guerreiro: copa em forma de fachada de igreja, cheia de espelhinhos, rosto na
-## faixa, cordão trançado com medalha e fitas na aba. Leva nas costas o bastão de estrela do Mestre.
+## faixa, cordão trançado com medalha e fitas na aba. Braços e pernas são fitas do próprio chapéu (com guizo
+## no pé), pra ele parecer um chapéu vivo e não alguém de chapéu. Leva nas costas o bastão de estrela do Mestre.
 ## Devolve {raiz, corpo, bracos[2], pernas[2], arma, rosto, copa, faixa}.
 ## com_vida = false: só o chapéu (sem rosto, braços nem pernas), como na vitrine da loja.
 static func borracha(com_vida := true) -> Dictionary:
@@ -39,7 +40,7 @@ static func borracha(com_vida := true) -> Dictionary:
 	var ancora := Vector2(100, 196)
 	d.copa = desenho("chapeu_a", _U_CHAPEU, ancora, -0.02)
 	d.faixa = desenho("chapeu_b", _U_CHAPEU, ancora, -0.02)
-	for s in [d.copa, d.faixa, desenho("chapeu_linhas", _U_CHAPEU, ancora, 0.0)]:
+	for s in [desenho("chapeu_aba", _U_CHAPEU, ancora, -0.03), d.copa, d.faixa, desenho("chapeu_linhas", _U_CHAPEU, ancora, 0.0)]:
 		d.corpo.add_child(s)
 	pintar(d, [])
 	var rosto := _rosto(d, Vector2(0.14, 0.17), 1.0, 0.12)

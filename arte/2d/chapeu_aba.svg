@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="460" viewBox="0 0 200 230" stroke-linejoin="round" stroke-linecap="round">
+<!-- aba do chapéu de Guerreiro: a tira larga embaixo da faixa, com franjinha de fitas curtas penduradas -->
+<path d="M-6 196 Q100 186 206 196 L202 212 Q100 220 -2 212 Z" fill="#1a1412" stroke="#111" stroke-width="4"/>
+<path d="M4 203 Q100 196 196 203" fill="none" stroke="#f4ead2" stroke-width="2.5" stroke-dasharray="7 6"/>
+<g stroke="#111" stroke-width="2">
+<path d="M6 212 l-4 14 l7 -4 z" fill="#e8262b"/><path d="M30 214 l-2 14 l7 -5 z" fill="#f6c21c"/>
+<path d="M170 214 l2 14 l-7 -5 z" fill="#1c6fd6"/><path d="M194 212 l4 14 l-7 -4 z" fill="#1f9a4c"/>
+</g>
+</svg>

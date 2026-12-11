@@ -46,7 +46,7 @@ static func fita() -> Color:
 
 ## Quem fala cada legenda da abertura. A cor do nome vem de COR_FALA.
 const QUEM_FALA := {
-	"abertura_1": "Narrador", "abertura_2": "Narrador", "abertura_3": "Narrador", "abertura_4": "Mestra", "abertura_5": "Narrador",
+	"abertura_1": "Narrador", "abertura_2": "Narrador", "abertura_3": "Narrador", "abertura_4": "Narrador", "abertura_5": "Mestra", "abertura_6": "Narrador",
 }
 const COR_FALA := {"Narrador": Color(0.75, 0.85, 1.0), "Mestra": Color(1.0, 0.55, 0.55)}
 
@@ -77,8 +77,9 @@ const TEXTOS := {
 	"enigma_zabumba": "Escuta a zabumba e repete o ritmo!",
 	"enigma_candeeiro": "Acende todos os candeeiros de São João!",
 	"enigma_carranca": "Vira as carrancas pro rio!",
-	"dica_medalhas_inicio": "Ói, Chapéu: o Boi espalhou as medalhas de ouro da festa! Quando vir fitinha pendurada lá no alto, estica uma escada de fita e sobe. Os bichos grandes também guardam uma!",
-	"dica_medalha": "Uma medalha! Leva na lojinha da Mestra que ela troca por um carretel de fita.",
+	"dica_medalhas_inicio": "Fitinha pendurada lá em cima? Tem DESAFIO escondido! Estica uma escada de fita e sobe.",
+	"dica_medalha": "MEDALHA DE OURO! É rara: só sai dos desafios escondidos e dos bichos grandes. Na lojinha da Mestra, cada medalha vira um carretel: cabe mais fita no chapéu!",
+	"dica_gangorra": "Paredão! Passa a fita pelo prego e pisa numa ponta: a outra sobe feito gangorra.",
 	"loja_ola": "Entra, Chapéu! Tem roupa de folguedo, cordel novinho e carretel de fita!",
 	"loja_obrigado": "Ficou arretado de bonito! Volte sempre!",
 	"loja_pobre": "Eita... volta com mais espelhinho, meu filho!",
@@ -119,7 +120,7 @@ const TEXTOS := {
 	"boi_amigo": "Muuu... desculpa o fuá! Eu só queria brincar. Bora pra festa?",
 	"mundo_lagoa": "LAGOA MUNDAÚ",
 	"mundo_sertao": "CÂNION DO SÃO FRANCISCO",
-	"festa_1": "Noite de festa no arraial da Lagoa! Tem pastoril, guerreiro, fogueira e bandeirola... ô, beleza!",
+	"festa_1": "Dia de festa no arraial da Lagoa! Tem pastoril, guerreiro, fogueira e bandeirola... ô, beleza!",
 	"viagem_1": "E o Chapéu seguiu o Boi pro Sertão...",
 	"viagem_2": "...e desceu o Velho Chico atrás dele!",
 	"historia_fitas": "Chapéu, as fitas do teu chapéu de Guerreiro são encantadas: onde a fita passa, vira chão! Óia só...",
@@ -142,10 +143,11 @@ const TEXTOS := {
 	"dica_subchefe": "Arretado! Caiu uma medalha: leva pra Mestra trocar por carretel!",
 	"pular_intro": "Pular",
 	# abertura (vídeo do Blender)
-	"abertura_1": "Noite de São João no arraial da Lagoa: fogueira acesa, bandeirola no varal...",
-	"abertura_2": "...e no meio do terreiro, o Boi dançava com o Chapéu.",
-	"abertura_3": "Até que um foguete estourou bem pertinho dele!",
-	"abertura_4": "Oxe, o Boi se espantou! Chapéu, corre e traz ele de volta pra festa!",
-	"abertura_5": "E lá se foi o Chapéu atrás do Boi.",
+	"abertura_1": "Dia de São João no arraial da Lagoa: bandeirola no varal, zabumba tocando...",
+	"abertura_2": "...e o Boi dançava no terreiro, com o chapéu de Guerreiro na cabeça.",
+	"abertura_3": "Até que uma faísca da fogueira acendeu um foguete, sem ninguém querer!",
+	"abertura_4": "E o chapéu, caído no chão... ganhou vida!",
+	"abertura_5": "Oxente! Chapéu, tu tá vivo?! Corre atrás do teu amigo Boi e traz ele de volta pra festa!",
+	"abertura_6": "E lá se foi o Chapéu atrás do Boi.",
 	"generico": "Controle genérico detectado.\nMostrar os botões de qual jeito?",
 }
