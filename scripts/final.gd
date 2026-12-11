@@ -12,7 +12,7 @@ const FALAS := [
 const CREDITOS := [
 	["O FUÁ DO BOI", 64], ["", 20], ["um dia de folguedo alagoano", 28], ["", 40],
 	["Feito para a Game Jam de Folguedos", 26], ["", 30],
-	["EQUIPE", 34], ["Henrique Leandro Ramos Silva", 30], ["", 20],
+	["EQUIPE", 34], ["Henrique Leandro Ramos Silva", 30], ["e Claude, a IA da Anthropic", 24], ["", 20],
 	["JOGO, ARTE, ROTEIRO, PROGRAMAÇÃO E MÚSICA", 34], ["Henrique Leandro Ramos Silva", 26], ["", 30],
 	["ELENCO", 34], ["", 6],
 	["Siri da Lagoa", 26], ["no papel de Siri da Lagoa", 18], ["Siri Cascudo", 26], ["no papel de Siri Cascudo", 18],
@@ -50,6 +50,14 @@ var _cartaz := ""
 var _cartaz_sub := ""
 var _escuro := 1.0
 var _creditos := 720.0        # y do topo dos créditos
+
+
+## Altura da lista inteira: os créditos só acabam depois da última linha subir e sumir.
+static func _altura_creditos() -> float:
+	var h := 0.0
+	for linha in CREDITOS:
+		h += linha[1] + 18
+	return h + 60.0
 var _rolando := false
 var _confete: Array[Node3D] = []
 var _festa: Array[Sprite3D] = []
@@ -391,7 +399,7 @@ func _process(delta: float) -> void:
 			c.position.y = 9.0
 	if _rolando:
 		_creditos -= delta * 45.0
-		if Input.is_action_just_pressed("ui_accept") or Input.is_action_just_pressed("pular") or _creditos < -1400.0:
+		if Input.is_action_just_pressed("ui_accept") or Input.is_action_just_pressed("pular") or _creditos < -_altura_creditos():
 			_capa()
 	_tela.queue_redraw()
 
