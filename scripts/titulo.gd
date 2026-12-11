@@ -141,6 +141,10 @@ func _ready() -> void:
 		for a in args:
 			if a.begins_with("--captura="):
 				await get_tree().create_timer(1.2).timeout
+				if args.has("--capa"):  # capa de apresentação: só a cena e o título, sem menu
+					principal.visible = false
+					chapeu.raiz.visible = false  # a capa põe os personagens grandes por cima
+					boi.raiz.visible = false
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_png(a.trim_prefix("--captura="))
 				get_tree().quit()

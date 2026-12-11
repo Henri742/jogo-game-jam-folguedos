@@ -140,6 +140,11 @@ Print da tela: `godot --path . -- --captura=C:/print.png --x=40 --espera=2`
 (`--cabeca`, `--cabeca --sugar` e `--empurrar` mostram o desenho na cabeça, as bolhas de tinta e ela empurrando;
 com `--abertura`, o print é da abertura: `godot --path . -- --abertura --captura=C:/print.png --espera=12`)
 
+## Executável, capa e ícone
+- Gerar o .exe: templates do Godot 4.7.2 instalados; `Godot --headless --path . --export-release "Windows Desktop" "build/O Fua do Boi.exe"` (um arquivo só, roda em qualquer Windows 64 bits; build/ fica fora do git).
+- Ícone: icon.png / icon.ico (o Chapéu), também dentro do .exe. Capa de apresentação: arte/apresentacao/capa.png (1920x1080); ícone grande: arte/apresentacao/icone_1024.png.
+- A capa sai da tela de título sem menu (`titulo.tscn -- --titulo --capa --captura=...`) com os recortes grandes por cima.
+
 ## Rodada: narração, lojinha com tutorial, mugido de verdade
 - **Narração da abertura**: audio/voz/abertura_1..6.ogg (cortadas da gravação do narrador; a Mestra é a "voz mais velha"), volume normalizado; a música abaixa enquanto alguém fala. Tempos em arte/abertura_tempos.json (e no gerador do Blender).
 - **Lojinha**: chegando perto, a câmera mostra a casinha, a Mestra explica e ensina a entrar (↑). Na 1ª entrada, 5 falas de tutorial (confirmar passa); não puxa mais o jogador pra dentro.
