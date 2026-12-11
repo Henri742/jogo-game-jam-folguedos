@@ -13,10 +13,12 @@ const CREDITOS := [
 	["O FUÁ DO BOI", 64], ["", 20], ["um dia de folguedo alagoano", 28], ["", 40],
 	["Feito para a Game Jam de Folguedos", 26], ["", 30],
 	["EQUIPE", 34], ["Henrique Leandro Ramos Silva", 30], ["", 20],
-	["JOGO, ARTE, ROTEIRO, PROGRAMAÇÃO E MÚSICA", 30], ["Henrique Leandro Ramos Silva", 26], ["", 30],
+	["JOGO, ARTE, ROTEIRO, PROGRAMAÇÃO E MÚSICA", 34], ["Henrique Leandro Ramos Silva", 26], ["", 30],
 	["FERRAMENTAS", 34], ["Godot 4, Blender e a IA Claude (Anthropic)", 24], ["", 30],
 	["CORDÉIS DA LOJINHA", 34], ["José Pacheco (domínio público)", 26], ["A Chegada de Lampião no Inferno", 22],
 	["O Grande Debate de Lampião com São Pedro", 22], ["A Intriga do Cachorro com o Gato", 22], ["Lampião e a Velha Feiticeira", 22], ["", 30],
+	["MUGIDO DO BOI", 34], ["Gravação de Lucien Mahin (Lucyin)", 24], ["CC BY-SA 4.0, Wikimedia Commons", 20], ["", 30],
+	["VOZES DA ABERTURA", 34], ["Narração e Mestra geradas por IA", 24], ["", 30],
 	["LETRA DE CORDEL", 34], ["Fonte Xilosa, de Atila Milanio", 26], ["", 30],
 	["INSPIRAÇÃO", 34], ["Guerreiro, Pastoril, Reisado, Coco de Roda", 24], ["e todos os brincantes de Alagoas", 24], ["", 50],
 	["Obrigado por jogar, visse!", 40],
@@ -355,7 +357,9 @@ func _process(delta: float) -> void:
 		var h: Node3D = _seg["chapeu" if d == chapeu else "boi"]
 		var anda: bool = _correndo.get(h, false)
 		Personagens.animar_pernas(d.pernas, anda, t, minf(1.0, 12.0 * delta))
-		d.corpo.position.y = absf(sin(t * 16.0)) * 0.08 if anda else 0.0
+		if not d.has("y0"):
+			d.y0 = d.corpo.position.y  # altura do corpo em cima das pernas (zerar afundava o boneco no chão)
+		d.corpo.position.y = d.y0 + (absf(sin(t * 16.0)) * 0.08 if anda else 0.0)
 		if d == chapeu:  # braços como no jogo: soltos do lado, balançando ao correr (parados ficavam atravessados no corpo)
 			var bal := sin(t * 16.0) * 0.5 if anda else sin(t * 3.0) * 0.08
 			chapeu.bracos[0].rotation.z = 0.15 - bal

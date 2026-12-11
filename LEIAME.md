@@ -140,6 +140,13 @@ Print da tela: `godot --path . -- --captura=C:/print.png --x=40 --espera=2`
 (`--cabeca`, `--cabeca --sugar` e `--empurrar` mostram o desenho na cabeça, as bolhas de tinta e ela empurrando;
 com `--abertura`, o print é da abertura: `godot --path . -- --abertura --captura=C:/print.png --espera=12`)
 
+## Rodada: narração, lojinha com tutorial, mugido de verdade
+- **Narração da abertura**: audio/voz/abertura_1..6.ogg (cortadas da gravação do narrador; a Mestra é a "voz mais velha"), volume normalizado; a música abaixa enquanto alguém fala. Tempos em arte/abertura_tempos.json (e no gerador do Blender).
+- **Lojinha**: chegando perto, a câmera mostra a casinha, a Mestra explica e ensina a entrar (↑). Na 1ª entrada, 5 falas de tutorial (confirmar passa); não puxa mais o jogador pra dentro.
+- **Mugido real** (Lucien Mahin, CC BY-SA 4.0, Wikimedia Commons), nos créditos; os sintéticos ficaram em backups/mugido_sintetico/.
+- **Final e créditos**: o Chapéu não afunda mais no chão (a altura do corpo era zerada), pernas e braços no lugar.
+- Chapéu original mantido; filtro monocromático descartado.
+
 ## Rodada: rolagem nos menus, zoom nos bichos, fogo, postes, nitidez
 - **Menus rolam** quando os itens não cabem (setinhas em cima/embaixo); rodapé com faixa de papel e botões em tinta preta.
 - **Analógico**: um passo por empurrada nos menus, desafios e loja (Controles.empurrou / passo_eixo).
@@ -155,7 +162,6 @@ com `--abertura`, o print é da abertura: `godot --path . -- --abertura --captur
 - **Bandeirolas** com postes de madeira (abertura, capa e final). Chapéu do final com os braços no lugar.
 - Créditos: Henrique Leandro Ramos Silva. Título do jogo em tinta preta.
 - export_presets.cfg (Windows, .exe com o jogo embutido em build/).
-- Prévias (não aplicadas): arte/previas/chapeu_novo.svg.
 
 ## Rodada: sem prego, controles, loja, música e final mais cheio
 - **Prego removido** do jogo todo (paredões voltaram à altura antiga). O primeiro siri saiu do começo: o 1º bicho só aparece depois da placa de bater.

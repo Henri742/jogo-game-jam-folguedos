@@ -19,8 +19,9 @@ QUADROS = args[args.index("--quadros") + 1] if "--quadros" in args else os.path.
 random.seed(3)
 
 # legendas: [segundo, chave em Tema.TEXTOS, duração]; sons: [segundo, nome do Musica.sfx]
-LEGENDAS = [[0.4, "abertura_1", 4.2], [4.8, "abertura_2", 3.8], [8.8, "abertura_3", 3.6],
-            [17.4, "abertura_4", 3.4], [21.0, "abertura_5", 4.6], [26.2, "abertura_6", 3.2]]
+# tempos casados com a narração gravada (audio/voz/abertura_N.ogg): a fala da Mestra tem ~6 s
+LEGENDAS = [[0.4, "abertura_1", 4.2], [4.8, "abertura_2", 3.8], [8.8, "abertura_3", 4.3],
+            [17.4, "abertura_4", 3.4], [20.9, "abertura_5", 6.2], [27.2, "abertura_6", 2.6]]
 SONS = [[9.4, "traco"], [10.2, "pulo"], [12.6, "crac"], [13.6, "mugido"], [14.2, "poof"], [15.3, "poof"],
         [18.4, "brilho"], [19.0, "pulo"], [20.4, "pulo"], [26.4, "pulo"], [27.0, "pulo"]]
 

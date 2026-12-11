@@ -387,8 +387,11 @@ func _sfx() -> void:
 	for i in 3:
 		_nota(b, i * 0.2, 0.15, [600.0, 680.0, 560.0][i], 0.3, QUAD, 6.0, 0.0, 0.3, 9.0)
 	_salvar("sfx_risada", b, 0.5)
-	_salvar("sfx_mugido", _mugido(1.3, 125.0), 0.6)
-	_salvar("sfx_mugido_curto", _mugido(0.7, 150.0), 0.6)
+	# mugidos agora são gravação de verdade (Lucien Mahin, CC BY-SA 4.0, Wikimedia Commons "Boerlaedje vatches.ogg"):
+	# não sobrescrever. Os sintéticos antigos ficaram em backups/mugido_sintetico/.
+	if not FileAccess.file_exists("res://audio/sfx_mugido.wav"):
+		_salvar("sfx_mugido", _mugido(1.3, 125.0), 0.6)
+		_salvar("sfx_mugido_curto", _mugido(0.7, 150.0), 0.6)
 	b = _buf(0.18)
 	_ruido(b, 0, 0.16, 0.5, 8.0, 1800.0, false)
 	_nota(b, 0, 0.14, 300.0, 0.15, SEN, 10.0, 120.0)

@@ -44,6 +44,7 @@ var lendo := -1  # cordel aberto no leitor
 var pagina := 0
 var _estrofes: PackedStringArray = []
 var _fala := ""
+var _tut: Array[String] = []  # 1ª visita: falas da Mestra explicando a loja, uma por confirmação
 var _t := 0.0
 var _tela := Control.new()
 var _capas: Array[Texture2D] = []
@@ -104,6 +105,12 @@ func abrir() -> void:
 	item = vestida
 	lendo = -1
 	_fala = Tema.TEXTOS.loja_ola
+	if not main._loja_vista:  # primeira vez: tutorial antes de comprar
+		main._loja_vista = true
+		_tut.clear()
+		for k in 5:
+			_tut.append(Tema.TEXTOS["loja_tut_%d" % (k + 1)])
+		_fala = _tut[0]
 	main.borracha.controlavel = false
 	main.borracha.velocity = Vector3.ZERO
 	main.hud.visible = false
@@ -135,6 +142,13 @@ func _process(delta: float) -> void:
 	var dir := h > 0
 	var ok := Input.is_action_just_pressed("pular") or Input.is_action_just_pressed("ui_accept")
 	var sair := Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("empurrar")
+	if not _tut.is_empty():  # tutorial: confirmar (ou voltar) passa pra próxima fala; a banca acompanha a explicação
+		if ok or sair:
+			_tut.pop_front()
+			_fala = Tema.TEXTOS.loja_ola if _tut.is_empty() else _tut[0]
+			Musica.sfx("clique", 0.05)
+		banca = int(_t / 1.2) % BANCAS.size() if _tut.size() == 4 else banca  # mostrando as bancas uma por uma
+		return
 	if lendo >= 0:  # leitor: ←/→ vira a página, X fecha o folheto
 		var paginas := _por_pagina().size() + 1  # +1: a capa
 		if dir or ok:
@@ -263,6 +277,8 @@ func _desenhar() -> void:
 	t.draw_rect(Rect2(0, 600, 1280, 120), Color(0, 0, 0, 0.35))
 	t.draw_string(fonte, Vector2(0, 638), "“" + _fala + "”", HORIZONTAL_ALIGNMENT_CENTER, 1280, int(24 * Acess.escala()), Color(1, 0.88, 0.55))
 	_moedas(t, Vector2(40, 672))
+	if not _tut.is_empty():
+		dica = [["confirmar", "continuar"]]
 	t.draw_rect(Rect2(0, 688, 1280, 32), Cordel.PAPEL)  # faixa de papel: botão do controle aparece bem
 	Icones.rodape(t, fonte, dica, 711, Controles.tipo, Cordel.TINTA, int(18 * Acess.escala()))
 

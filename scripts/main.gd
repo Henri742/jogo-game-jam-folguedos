@@ -157,7 +157,8 @@ var _cena_x := NAN
 var _cena_y := 3.6
 var _cena_tam := 8.5  # zoom da câmera na cena (menor = mais perto)
 var _festa: Array[Dictionary] = []  # barracas, fogueira e bandeirolas que o Boi derruba
-var _loja_vista := false
+var _loja_vista := false  # já entrou e viu o tutorial da loja (salvo)
+var _loja_chamou := false
 var _decor: Array = []  # [sprite, x, y da base] do cenário de perto
 var _pedras: Array[Sprite3D] = []  # pedras de perto: o Chapéu faz sombra nelas quando passa na frente
 var _sombra_pedra: MeshInstance3D
@@ -806,12 +807,9 @@ func _process(delta: float) -> void:
 		_portas[i].text = "     entrar"  # o HUD desenha o botão de verdade na frente (grupo aviso_botao)
 		if perto and Input.is_action_just_pressed("cima"):
 			loja.abrir()
-		elif i == 0 and not _loja_vista and absf(x - CASAS[0].x) < 1.0 and b.is_on_floor() and get_tree().current_scene == self:
-			_loja_vista = true  # primeira passada: a Mestra chama pra dentro e mostra a loja
-			b.global_position.x = CASAS[0].x
-			loja.abrir()
-			loja.banca = 1
-			loja._fala = Tema.TEXTOS.loja_primeira
+		elif i == 0 and not _loja_vista and not _loja_chamou and absf(x - CASAS[0].x) < 3.0 and b.is_on_floor() 				and get_tree().current_scene == self:
+			_loja_chamou = true  # primeira passada: a Mestra apresenta a lojinha e ensina a entrar (sem puxar pra dentro)
+			_chamar_loja()
 	# checkpoints
 	for i in range(checkpoint_i + 1, CHECKPOINTS.size()):
 		if x >= CHECKPOINTS[i].x and b.estado != "morto":
@@ -925,6 +923,31 @@ func _apresentar_bichos(x: float) -> void:
 			if get_tree().current_scene == self:  # nos testes não para nada
 				_zoom_bicho(r, t)
 			return
+
+
+## Câmera chega na lojinha, a Mestra explica o que tem lá e como entra; depois o jogador entra quando quiser.
+func _chamar_loja() -> void:
+	var b := borracha
+	b.controlavel = false
+	b.velocity = Vector3.ZERO
+	var c: Vector3 = CASAS[0]
+	_cena_x = c.x
+	_cena_y = c.y + 1.8
+	_cena_tam = 4.8
+	hud.rotulo = Tema.TEXTOS.casa_nome
+	hud.rotulo_lado = true  # do lado da porta, longe do balão da Mestra
+	hud.rotulo_pos = c + Vector3(1.6, 0.9, 0)
+	hud.dica_temporaria("loja_chamado", "", 4.5)
+	await _cena_espera(4.0)
+	hud.rotulo = ""
+	hud.rotulo_lado = false
+	hud.dica_temporaria("loja_como_entrar", "cima", 4.5)
+	await _cena_espera(3.0)
+	_cena_x = NAN
+	_cena_y = 3.6
+	_cena_tam = 8.5
+	if is_instance_valid(b) and b.estado != "morto":
+		b.controlavel = true
 
 
 func _zoom_bicho(r: Node3D, t: String) -> void:
@@ -1615,6 +1638,7 @@ func _capturar(caminho: String, espera: float) -> void:
 	if _args.has("loja") or _args.has("ler"):  # dentro da casinha / lendo cordel
 		await get_tree().create_timer(0.5).timeout
 		estrelas = 9
+		_loja_vista = not _args.has("tutorial")  # print da loja normal, ou do tutorial da 1ª visita
 		loja.abrir()
 		if _args.has("ler"):
 			loja.comprar_cordel(int(_args.get("cordel", "0")))

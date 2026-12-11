@@ -53,6 +53,10 @@ func _process(_delta: float) -> void:
 		_ir_pro_jogo(0.4)
 		return
 	var t := video.stream_position
+	# música abaixa enquanto alguém fala; a voz segue o volume de efeitos
+	var base := linear_to_db(maxf(Musica.vol_musica, 0.0001)) - 14.0
+	Musica.musica.volume_db = lerpf(Musica.musica.volume_db, base - (9.0 if voz.playing else 0.0), 0.15)
+	voz.volume_db = linear_to_db(maxf(Musica.vol_efeitos, 0.0001)) + 2.0
 	while not _sons.is_empty() and _sons[0][0] <= t:
 		var nome: String = _sons.pop_front()[1]
 		Musica.sfx(nome, 0.06 if nome.begins_with("fala_") else VARIACAO.get(nome, 0.0))
@@ -86,6 +90,7 @@ func _ir_pro_jogo(fade: float) -> void:
 	_pulando = true
 	legenda.visible = false
 	voz.stop()
+	Musica.definir_volumes(Musica.vol_musica, Musica.vol_efeitos)  # desfaz o abaixar da música
 	veu.color = Color(1, 1, 1, veu.color.a)
 	var tw := create_tween()
 	tw.tween_property(veu, "color:a", 1.0, fade)
